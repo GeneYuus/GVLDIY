@@ -3,16 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "NODE_OPTIONS=--max-old-space-size=1152 next dev -p 3000",
-    "build": "rm -rf .next && tsc --noEmit && NODE_OPTIONS=--max-old-space-size=1152 next build",
+    "dev": "rm -rf .next-dev && NODE_OPTIONS=--max-old-space-size=1152 next dev -p 3000",
+    "build": "rm -rf .next tsconfig.tsbuildinfo && NODE_OPTIONS=--max-old-space-size=1152 next build && tsc --noEmit && if [ -d .next/standalone ]; then cp -r public .next/standalone/public && mkdir -p .next/standalone/.next && cp -r .next/static .next/standalone/.next/static; fi",
     "start": "if [ -f .next/standalone/server.js ]; then [ -d .next/standalone/public ] || cp -r public .next/standalone/public; mkdir -p .next/standalone/.next; [ -d .next/standalone/.next/static ] || cp -r .next/static .next/standalone/.next/static; NODE_OPTIONS=--max-old-space-size=512 HOSTNAME=0.0.0.0 PORT=${PORT:-3000} node .next/standalone/server.js; else NODE_OPTIONS=--max-old-space-size=512 next start -p ${PORT:-3000}; fi",
     "lint": "NODE_OPTIONS=--max-old-space-size=512 eslint .",
     "clean": "next clean"
   },
   "dependencies": {
-    "@fontsource-variable/azeret-mono": "^5.3.0",
-    "@fontsource-variable/bricolage-grotesque": "^5.3.0",
-    "@fontsource-variable/schibsted-grotesk": "^5.3.0",
     "@google/genai": "^2.4.0",
     "@hookform/resolvers": "^5.2.1",
     "@puckeditor/core": "^0.24.1",

@@ -50,13 +50,18 @@ export default function LiquidGlassStage({
   const prefersReducedMotion = useReducedMotion();
   const pointerX = useMotionValue(22);
   const pointerY = useMotionValue(12);
-  const sheenOpacity = useMotionValue(0.55);
+  const solarX = useMotionValue(84);
+  const solarY = useMotionValue(8);
+  const sheenOpacity = useMotionValue(0.62);
 
   const smoothX = useSpring(pointerX, { stiffness: 220, damping: 28, mass: 0.4 });
   const smoothY = useSpring(pointerY, { stiffness: 220, damping: 28, mass: 0.4 });
+  const smoothSolarX = useSpring(solarX, { stiffness: 150, damping: 30, mass: 0.55 });
+  const smoothSolarY = useSpring(solarY, { stiffness: 150, damping: 30, mass: 0.55 });
   const smoothOpacity = useSpring(sheenOpacity, { stiffness: 200, damping: 30 });
 
-  const specularBeam = useMotionTemplate`radial-gradient(380px circle at ${smoothX}% ${smoothY}%, var(--liquid-sheen-peak), transparent 68%)`;
+  const specularBeam = useMotionTemplate`radial-gradient(400px circle at ${smoothX}% ${smoothY}%, var(--liquid-sheen-peak), transparent 66%)`;
+  const solarCaustic = useMotionTemplate`radial-gradient(460px ellipse at ${smoothSolarX}% ${smoothSolarY}%, var(--liquid-solar-peak) 0%, var(--liquid-solar-tail) 44%, transparent 72%)`;
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (prefersReducedMotion) return;
@@ -66,14 +71,19 @@ export default function LiquidGlassStage({
     const yPct = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
     pointerX.set(xPct);
     pointerY.set(yPct);
-    sheenOpacity.set(0.92);
+    // Counter-drift warm sunlight gently along the upper bevel like grazing afternoon light
+    solarX.set(Math.max(12, Math.min(96, 86 - (xPct - 50) * 0.24)));
+    solarY.set(Math.max(0, Math.min(34, 8 + yPct * 0.16)));
+    sheenOpacity.set(0.95);
   };
 
   const handlePointerLeave = () => {
     if (prefersReducedMotion) return;
     pointerX.set(22);
     pointerY.set(12);
-    sheenOpacity.set(0.55);
+    solarX.set(84);
+    solarY.set(8);
+    sheenOpacity.set(0.62);
   };
 
   const resolvedRadiusStyle =
@@ -104,10 +114,30 @@ export default function LiquidGlassStage({
       </LiquidGlass>
       <motion.div
         aria-hidden="true"
+        className="liquid-stage-solar"
+        style={
+          prefersReducedMotion
+            ? {
+                backgroundImage:
+                  'radial-gradient(460px ellipse at 84% 8%, var(--liquid-solar-peak) 0%, var(--liquid-solar-tail) 44%, transparent 72%)',
+                opacity: 0.72,
+              }
+            : {
+                backgroundImage: solarCaustic,
+                opacity: smoothOpacity,
+              }
+        }
+      />
+      <motion.div
+        aria-hidden="true"
         className="liquid-stage-sheen"
         style={
           prefersReducedMotion
-            ? undefined
+            ? {
+                backgroundImage:
+                  'radial-gradient(400px circle at 22% 12%, var(--liquid-sheen-peak), transparent 66%)',
+                opacity: 0.62,
+              }
             : {
                 backgroundImage: specularBeam,
                 opacity: smoothOpacity,

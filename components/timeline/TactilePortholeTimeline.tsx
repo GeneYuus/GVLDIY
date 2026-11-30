@@ -275,20 +275,26 @@ export default function TactilePortholeTimeline({
                 className={`timeline-card-layer ${cardStateClass}`}
               >
                 <LiquidGlassStage
-                  radius={12}
+                  radius={16}
                   bezel={16}
                   thickness={12}
                   specular={0.68}
                   className="w-full"
                 >
                   <article className="timeline-era-card">
-                    <time className="block font-mono text-xs font-semibold tracking-wider text-[var(--accent)] mb-1.5 tabular-nums">
-                      {era.eraRange}
-                    </time>
-                    <h3 className="plate-title m-0 mb-2 text-base sm:text-xl text-balance">
+                    <div className="flex items-center justify-between gap-2 mb-2 pb-2 border-b border-[var(--grid-hairline)]">
+                      <time className="font-mono text-[11px] font-bold uppercase tracking-[0.05em] text-[var(--accent)] tabular-nums">
+                        {era.eraRange}
+                      </time>
+                      <span className="font-mono text-[10.5px] uppercase tracking-[0.05em] text-[var(--ink-mono)] tabular-nums">
+                        ERA {String(idx + 1).padStart(2, '0')} /{' '}
+                        {String(eras.length).padStart(2, '0')}
+                      </span>
+                    </div>
+                    <h3 className="font-display m-0 mb-2 text-lg sm:text-xl font-bold tracking-[-0.025em] text-[var(--ink-primary)] text-balance">
                       {era.title}
                     </h3>
-                    <p className="m-0 text-xs sm:text-sm text-[var(--ink-2)] leading-relaxed max-w-[65ch]">
+                    <p className="curatorial-prose m-0 text-[14.5px] sm:text-[15px] leading-[1.7] max-w-[65ch]">
                       {era.summary}
                     </p>
                   </article>

@@ -1,10 +1,58 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import type { NextConfig } from 'next';
 import { PHASE_DEVELOPMENT_SERVER } from 'next/constants';
 
-const DEV_BOOT_DEPLOYMENT_ID = `dev-${Date.now().toString(36)}`;
+function resolveDevBootDeploymentId(): string {
+  const fromEnv = process.env.NEXT_DEPLOYMENT_ID?.trim();
+  if (fromEnv) {
+    return fromEnv;
+  }
+
+  const stampDir = path.join(process.cwd(), '.next-dev');
+  const stampFile = path.join(stampDir, 'dpl-id.txt');
+
+  try {
+    const existing = fs.readFileSync(stampFile, 'utf8').trim();
+    if (existing) {
+      process.env.NEXT_DEPLOYMENT_ID = existing;
+      return existing;
+    }
+  } catch {
+    // Stamp file does not exist yet on fresh boot
+  }
+
+  const candidate = `gvldiy-${Date.now()}`;
+  try {
+    fs.mkdirSync(stampDir, { recursive: true });
+    fs.writeFileSync(stampFile, candidate, { encoding: 'utf8', flag: 'wx' });
+    process.env.NEXT_DEPLOYMENT_ID = candidate;
+    return candidate;
+  } catch {
+    try {
+      const winner = fs.readFileSync(stampFile, 'utf8').trim();
+      if (winner) {
+        process.env.NEXT_DEPLOYMENT_ID = winner;
+        return winner;
+      }
+    } catch {
+      // Fallback to in-memory candidate if filesystem is read-only
+    }
+    process.env.NEXT_DEPLOYMENT_ID = candidate;
+    return candidate;
+  }
+}
 
 export default function createNextConfig(phase: string): NextConfig {
   const isDevServer = phase === PHASE_DEVELOPMENT_SERVER;
+  const devDeploymentId = isDevServer ? resolveDevBootDeploymentId() : undefined;
+  const isHostingerProduction =
+    !isDevServer &&
+    Boolean(
+      process.env.DB_HOST?.trim() ||
+        process.env.ADMIN_PASSWORD_HASH?.trim() ||
+        process.env.ADMIN_PASSKEY?.trim()
+    );
 
   const baseCspDirectives = [
     "default-src 'self'",
@@ -13,7 +61,7 @@ export default function createNextConfig(phase: string): NextConfig {
     "img-src 'self' data: blob: https://*.r2.dev https://*.greenvillediyarchive.org https://www.googleapis.com https://i.ytimg.com",
     "media-src 'self' data: blob: https://*.r2.dev https://*.greenvillediyarchive.org https://www.googleapis.com https://samply.app",
     "font-src 'self' data:",
-    "connect-src 'self' blob: https://*.r2.dev https://*.greenvillediyarchive.org https://samply.app",
+    `connect-src 'self' data: blob:${isDevServer ? ' ws: wss:' : ''} https://*.r2.dev https://*.greenvillediyarchive.org https://samply.app`,
     "frame-src 'self' https://www.youtube-nocookie.com https://samply.app",
     "object-src 'none'",
     "base-uri 'self'",
@@ -25,8 +73,9 @@ export default function createNextConfig(phase: string): NextConfig {
 
   return {
     distDir: isDevServer ? '.next-dev' : '.next',
+    deploymentId: devDeploymentId,
     output: isDevServer ? undefined : 'standalone',
-    deploymentId: isDevServer ? DEV_BOOT_DEPLOYMENT_ID : undefined,
+    devIndicators: false,
     reactStrictMode: true,
     productionBrowserSourceMaps: false,
     eslint: {
@@ -82,7 +131,7 @@ export default function createNextConfig(phase: string): NextConfig {
               headers: [
                 {
                   key: 'Cache-Control',
-                  value: 'no-cache, no-store, must-revalidate',
+                  value: 'private, max-age=300',
                 },
               ],
             },
@@ -91,7 +140,7 @@ export default function createNextConfig(phase: string): NextConfig {
               headers: [
                 {
                   key: 'Cache-Control',
-                  value: 'no-cache, no-store, must-revalidate',
+                  value: 'private, max-age=300',
                 },
               ],
             },
@@ -148,9 +197,9 @@ export default function createNextConfig(phase: string): NextConfig {
         },
       ];
 
-      // Confirmed Phase 1 Choice: Apply X-Frame-Options: DENY on /admin in production only
-      // so testing inside the AI Studio preview iframe works seamlessly during development.
-      if (!isDevServer) {
+      // Enforce strict anti-framing on /admin when Hostinger production credentials are set,
+      // while allowing AI Studio Dev Preview and Shared Applet iframes to render /admin cleanly.
+      if (isHostingerProduction) {
         rules.push(
           {
             source: '/admin',

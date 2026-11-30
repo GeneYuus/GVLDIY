@@ -9,28 +9,22 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
-  Flower2,
-  Leaf,
   Lock,
   Menu,
   MessageSquare,
   Music,
   Play,
-  Snowflake,
-  Sun,
   ThumbsDown,
   ThumbsUp,
 } from 'lucide-react';
 import {
   AdminSiteSettings,
   CommentNode,
-  ContrastMode,
   FlacRecording,
   InstagramAuctionItem,
   PublicArchiveSection,
   PuckPageRecord,
   SceneChatMessage,
-  SeasonTheme,
   ShowCalendarEvent,
 } from '@/types/archive';
 import { PublicArchivePayload } from '@/lib/storage/repository';
@@ -43,10 +37,15 @@ import DockedLosslessMiniPlayer from '@/components/audio/DockedLosslessMiniPlaye
 import { useLosslessAudioEngine } from '@/components/audio/useLosslessAudioEngine';
 import {
   adminFetch,
+  createBoundaryNavHandler,
   useAdminMemoryToken,
 } from '@/lib/dal/adminClientSession';
 import LiquidGlassStage from '@/components/fx/LiquidGlassStage';
 import { sanitizeSafeHref } from '@/lib/security/sanitize';
+import {
+  useContrastPreference,
+  useThemePalette,
+} from '@/lib/theme/useContrastPreference';
 
 export interface InitialArchiveDeepLink {
   itemId?: string;
@@ -122,15 +121,6 @@ function matchFlatQuery(parts: string[], q: string): boolean {
     .every((tok) => hay.includes(tok.replace(/^#+/, '')));
 }
 
-function SeasonEmblem({ season }: { season: SeasonTheme }) {
-  const cls = 'w-4 h-4 text-[var(--accent)] shrink-0';
-  if (season === 'spring') return <Flower2 className={cls} aria-hidden="true" />;
-  if (season === 'summer') return <Sun className={cls} aria-hidden="true" />;
-  if (season === 'winter')
-    return <Snowflake className={cls} aria-hidden="true" />;
-  return <Leaf className={cls} aria-hidden="true" />;
-}
-
 export default function ResponsiveArchiveShell({
   initialPayload,
   isAdminAuthenticated = false,
@@ -145,12 +135,16 @@ export default function ResponsiveArchiveShell({
   const [siteSettings, setSiteSettings] = useState<AdminSiteSettings>(
     initialPayload.siteSettings
   );
-  const [contrast, setContrast] = useState<ContrastMode>(
-    initialPayload.siteSettings.defaultContrast
+  const [contrast, toggleContrast] = useContrastPreference(
+    siteSettings.defaultContrast
   );
+  const [palette, togglePalette] = useThemePalette('tea-carbon');
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [copiedLinkKey, setCopiedLinkKey] = useState<string | null>(null);
+  const [expandedMemorialIds, setExpandedMemorialIds] = useState<
+    Record<string, boolean>
+  >({});
 
   // Public archive datasets
   const [videos] = useState(initialPayload.videos);
@@ -175,7 +169,8 @@ export default function ResponsiveArchiveShell({
   // Hoisted lossless FLAC playback engine (cues deep-linked track & timestamp ready-to-play)
   const [audioEngine, primaryAudioRef] = useLosslessAudioEngine(
     audioTracks,
-    initialSection === 'audio' ? initialDeepLink : undefined
+    initialSection === 'audio' ? initialDeepLink : undefined,
+    activeTab === 'audio'
   );
 
   // Per-tab flat search queries
@@ -465,26 +460,6 @@ export default function ResponsiveArchiveShell({
     );
   };
 
-  // Apply season & contrast attributes to <html> (synchronizing .dark, data-theme, and data-contrast)
-  useEffect(() => {
-    document.documentElement.setAttribute(
-      'data-season',
-      siteSettings.seasonTheme
-    );
-  }, [siteSettings.seasonTheme]);
-
-  useEffect(() => {
-    if (contrast === 'dark') {
-      document.documentElement.setAttribute('data-contrast', 'dark');
-      document.documentElement.setAttribute('data-theme', 'dark');
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.removeAttribute('data-contrast');
-      document.documentElement.setAttribute('data-theme', 'light');
-      document.documentElement.classList.remove('dark');
-    }
-  }, [contrast]);
-
   // Sync admin posture via in-memory Bearer token only when needed (SSR already hydrated cookie auth & siteSettings)
   useEffect(() => {
     if (!memoryToken || isAdminAuthenticated) return;
@@ -508,7 +483,7 @@ export default function ResponsiveArchiveShell({
 
     let cancelled = false;
     let timeoutId: number | undefined;
-    let nextDelayMs = 15000;
+    let nextDelayMs = 30000;
 
     const scheduleNext = (delayMs: number) => {
       if (cancelled) return;
@@ -519,23 +494,29 @@ export default function ResponsiveArchiveShell({
 
     const pollSnapshot = async () => {
       if (cancelled) return;
-      if (document.visibilityState !== 'visible') {
+      if (
+        document.visibilityState !== 'visible' ||
+        (typeof document.hasFocus === 'function' && !document.hasFocus())
+      ) {
         scheduleNext(nextDelayMs);
         return;
       }
       try {
-        const res = await fetch('/api/archive?poll=1', { cache: 'no-store' });
+        const res = await fetch('/api/archive?poll=1', {
+          cache: 'no-store',
+          credentials: 'same-origin',
+        });
         if (res.status === 429) {
-          nextDelayMs = Math.min(120000, nextDelayMs * 2);
+          nextDelayMs = Math.min(180000, nextDelayMs * 2);
           scheduleNext(nextDelayMs);
           return;
         }
         if (!res.ok) {
-          nextDelayMs = Math.min(60000, Math.round(nextDelayMs * 1.5));
+          nextDelayMs = Math.min(90000, Math.round(nextDelayMs * 1.5));
           scheduleNext(nextDelayMs);
           return;
         }
-        nextDelayMs = 15000;
+        nextDelayMs = 30000;
         const data = await res.json();
         if (cancelled || !data.ok) return;
         if (Array.isArray(data.sceneChat)) {
@@ -545,7 +526,7 @@ export default function ResponsiveArchiveShell({
           setAuctions(data.auctions);
         }
       } catch {
-        nextDelayMs = Math.min(60000, Math.round(nextDelayMs * 1.5));
+        nextDelayMs = Math.min(90000, Math.round(nextDelayMs * 1.5));
       }
       scheduleNext(nextDelayMs);
     };
@@ -1061,6 +1042,9 @@ export default function ResponsiveArchiveShell({
             <Link
               href={`/admin/editor/${encodeURIComponent(slotSlug)}`}
               prefetch={false}
+              onClick={createBoundaryNavHandler(
+                `/admin/editor/${encodeURIComponent(slotSlug)}`
+              )}
               className="typo-action typo-action-accent"
             >
               <span>Edit Slot ({slotSlug})</span>
@@ -1097,10 +1081,9 @@ export default function ResponsiveArchiveShell({
           />
         )}
 
-      {/* ==================== CLEAN 2-ZONE SPECULAR FROSTED MASTHEAD ==================== */}
+      {/* ==================== CLEAN 2-ZONE CYBER-EDITORIAL MASTHEAD ==================== */}
       <header className="masthead">
         <div className="brand-wrap">
-          <SeasonEmblem season={siteSettings.seasonTheme} />
           <h1 className="brand-title whitespace-nowrap">
             Greenville DIY Archive
           </h1>
@@ -1109,12 +1092,29 @@ export default function ResponsiveArchiveShell({
         <div className="top-bar-actions">
           <button
             type="button"
-            className="typo-action"
-            onClick={() =>
-              setContrast((c) => (c === 'dark' ? 'light' : 'dark'))
+            className="btn-mechanical whitespace-nowrap shrink-0"
+            onClick={togglePalette}
+            title="Compare Tea & Carbon prototype against previous Obsidian palette"
+            aria-label={
+              palette === 'tea-carbon'
+                ? 'Switch palette preset from Tea & Carbon to Obsidian'
+                : 'Switch palette preset from Obsidian to Tea & Carbon'
             }
           >
-            {contrast === 'dark' ? 'Light Mode' : 'Dark Mode'}
+            {palette === 'tea-carbon' ? '[ TEA & CARBON ]' : '[ OBSIDIAN ]'}
+          </button>
+          <button
+            type="button"
+            className="btn-mechanical whitespace-nowrap shrink-0"
+            onClick={toggleContrast}
+          >
+            {palette === 'tea-carbon'
+              ? contrast === 'dark'
+                ? '[ TEA LIGHT ]'
+                : '[ CARBON DARK ]'
+              : contrast === 'dark'
+              ? '[ LIGHT MODE ]'
+              : '[ OBSIDIAN MODE ]'}
           </button>
         </div>
       </header>
@@ -1255,6 +1255,7 @@ export default function ResponsiveArchiveShell({
             <Link
               href="/admin"
               prefetch={false}
+              onClick={createBoundaryNavHandler('/admin')}
               className="nav-btn text-xs text-[var(--ink-mono)] hover:text-[var(--ink-primary)]"
             >
               <span className="inline-flex items-center gap-2">
@@ -1511,7 +1512,7 @@ export default function ResponsiveArchiveShell({
                               <span>{v.timestamps.length} clips</span>
                             )}
                           </div>
-                          <h3 className="mt-1.5 mb-1.5 text-sm font-bold leading-snug text-balance">
+                          <h3 className="plate-title mt-1.5 mb-1.5 text-sm sm:text-[15px] leading-snug text-balance">
                             {v.title}
                           </h3>
                           <div className="font-mono text-[11px] text-[var(--ink-mono)] truncate">
@@ -1606,7 +1607,7 @@ export default function ResponsiveArchiveShell({
                           {p.year} · {p.photographer}
                         </div>
                         <div className="flex items-end justify-between gap-2">
-                          <h3 className="m-0 text-sm font-bold leading-snug text-balance">
+                          <h3 className="plate-title m-0 text-sm sm:text-[15px] leading-snug text-balance">
                             {p.title}
                           </h3>
                           <button
@@ -1760,57 +1761,140 @@ export default function ResponsiveArchiveShell({
                 'Filter Closed Venues & Skateparks',
                 ['velo-fellow', 'skate', 'west-end', 'venue']
               )}
-              <div className="memorial-stack">
+              <div className="curatorial-slab-list">
                 {sortedRemembered.map((p, rIdx) => {
                   const isSpot = spotlightItemId === p.id;
                   const copyKey = `rem:${p.id}`;
+                  const isExpanded = Boolean(expandedMemorialIds[p.id]);
                   return (
                     <article
                       key={p.id}
                       id={`archive-item-${p.id}`}
                       onClick={() => setSpotlightItemId(p.id)}
-                      className={`memorial-block anim-in cursor-pointer ${
+                      className={`curatorial-slab anim-in cursor-pointer ${
                         isSpot ? 'is-selected' : ''
                       }`}
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={p.imageUrl}
-                        alt={p.name}
-                        referrerPolicy="no-referrer"
-                        className="memorial-img"
-                        loading="lazy"
-                      />
-                      <div className="memorial-body">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="font-mono text-[11px] text-[var(--ink-mono)] tabular-nums">
-                            {String(rIdx + 1).padStart(2, '0')} ·{' '}
-                            {p.closedDisplayLabel} · {p.location}
-                          </div>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSpotlightItemId(p.id);
-                              void copyShareLink({
-                                tab: 'remembered',
-                                item: p.id,
-                                key: copyKey,
-                              });
-                            }}
-                            className={`btn-arch !py-1 !px-2.5 !text-[10.5px] font-mono tabular-nums whitespace-nowrap shrink-0 ${
-                              copiedLinkKey === copyKey ? 'active' : ''
-                            }`}
-                          >
-                            {copiedLinkKey === copyKey
-                              ? '[ COPIED ]'
-                              : '[ COPY LINK ]'}
-                          </button>
+                      <div className="curatorial-media-frame">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={p.imageUrl}
+                          alt={p.name}
+                          referrerPolicy="no-referrer"
+                          className="curatorial-media-img"
+                          loading="lazy"
+                        />
+                      </div>
+
+                      <div className="curatorial-content">
+                        <div>
+                          <header className="curatorial-meta-head">
+                            <span className="font-mono text-[10.5px] font-bold uppercase tracking-[0.05em] text-[var(--accent)] tabular-nums">
+                              ARCHIVE ENTRY · {p.closedSortIso || p.closedDisplayLabel}
+                            </span>
+                            <span className="font-mono text-[10.5px] text-[var(--ink-mono)] tabular-nums">
+                              REF #{p.id} · {String(rIdx + 1).padStart(2, '0')} /{' '}
+                              {String(sortedRemembered.length).padStart(2, '0')}
+                            </span>
+                          </header>
+
+                          <h3 className="font-display m-0 mb-2.5 text-xl sm:text-2xl font-bold tracking-[-0.025em] text-[var(--ink-primary)] text-balance">
+                            {p.name}
+                          </h3>
+
+                          <p className="curatorial-prose m-0 max-w-[66ch]">
+                            {p.memorialStory}
+                          </p>
+
+                          {isExpanded && (
+                            <div className="mt-4 pt-3 border-t border-[var(--grid-hairline)] anim-in">
+                              <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                                <div>
+                                  <dt className="font-mono text-[10px] uppercase tracking-[0.05em] text-[var(--ink-mono)]">
+                                    Status &amp; Closure
+                                  </dt>
+                                  <dd className="m-0 mt-0.5 font-sans font-medium text-[var(--ink-primary)]">
+                                    {p.closedDisplayLabel}
+                                  </dd>
+                                </div>
+                                <div>
+                                  <dt className="font-mono text-[10px] uppercase tracking-[0.05em] text-[var(--ink-mono)]">
+                                    Corridor / Address
+                                  </dt>
+                                  <dd className="m-0 mt-0.5 font-sans font-medium text-[var(--ink-primary)]">
+                                    {p.location}
+                                  </dd>
+                                </div>
+                                <div>
+                                  <dt className="font-mono text-[10px] uppercase tracking-[0.05em] text-[var(--ink-mono)]">
+                                    Catalog Index
+                                  </dt>
+                                  <dd className="m-0 mt-0.5 font-mono text-[11px] text-[var(--ink-mono)]">
+                                    {p.tags.map((t) => `#${t}`).join(' · ')}
+                                  </dd>
+                                </div>
+                              </dl>
+                              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                                <span className="font-sans text-xs text-[var(--ink-mono)]">
+                                  Have 35mm scans, flyers, or tape transfers from {p.name}?
+                                </span>
+                                <a
+                                  href={`mailto:${siteSettings.archiveSubmissionEmail}?subject=${encodeURIComponent(
+                                    `Oral History Contribution: ${p.name} (${p.id})`
+                                  )}`}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="typo-action typo-action-accent"
+                                >
+                                  <span>+ Contribute Oral History</span>
+                                  <ArrowUpRight className="w-3.5 h-3.5" />
+                                </a>
+                              </div>
+                            </div>
+                          )}
                         </div>
-                        <h3 className="plate-title m-0 text-lg">{p.name}</h3>
-                        <p className="m-0 text-sm text-[var(--ink-2)] leading-relaxed">
-                          {p.memorialStory}
-                        </p>
+
+                        <footer className="curatorial-meta-foot">
+                          <span className="font-sans text-xs text-[var(--ink-mono)]">
+                            {p.closedDisplayLabel} · {p.location} · Curated by Scene Archive Committee
+                          </span>
+                          <div className="inline-flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              aria-expanded={isExpanded}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setExpandedMemorialIds((prev) => ({
+                                  ...prev,
+                                  [p.id]: !prev[p.id],
+                                }));
+                              }}
+                              className={`btn-mechanical !py-1 !px-2.5 !text-[10.5px] ${
+                                isExpanded ? 'active' : ''
+                              }`}
+                            >
+                              {isExpanded ? '[ COLLAPSE LOG ]' : '[ EXPAND LOG ]'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSpotlightItemId(p.id);
+                                void copyShareLink({
+                                  tab: 'remembered',
+                                  item: p.id,
+                                  key: copyKey,
+                                });
+                              }}
+                              className={`btn-mechanical !py-1 !px-2.5 !text-[10.5px] ${
+                                copiedLinkKey === copyKey ? 'active' : ''
+                              }`}
+                            >
+                              {copiedLinkKey === copyKey
+                                ? '[ COPIED ]'
+                                : '[ COPY LINK ]'}
+                            </button>
+                          </div>
+                        </footer>
                       </div>
                     </article>
                   );
@@ -1890,7 +1974,7 @@ export default function ResponsiveArchiveShell({
                         <div className="font-mono text-[11px] text-[var(--ink-mono)]">
                           @{a.ownerUsername.replace(/^@/, '')} · {a.pickupArea}
                         </div>
-                        <h3 className="mt-1.5 mb-0 text-sm font-bold leading-snug text-[var(--ink-primary)] text-balance">
+                        <h3 className="plate-title mt-1.5 mb-0 text-sm sm:text-[15px] leading-snug text-balance">
                           {a.title}
                         </h3>
                       </div>
@@ -2023,7 +2107,9 @@ export default function ResponsiveArchiveShell({
               href="/admin"
               prefetch={false}
               className="btn-arch col-span-2 min-h-[44px] justify-between"
-              onClick={() => setMobileMoreOpen(false)}
+              onClick={createBoundaryNavHandler('/admin', () =>
+                setMobileMoreOpen(false)
+              )}
             >
               <span className="inline-flex items-center gap-1.5">
                 <Lock className="w-3.5 h-3.5 text-[var(--accent)]" />

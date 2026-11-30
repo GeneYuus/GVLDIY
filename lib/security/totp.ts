@@ -9,6 +9,7 @@ import {
   timingSafeEqual,
 } from 'node:crypto';
 import QRCode from 'qrcode';
+import { isHostingerMysqlConfigured } from '@/lib/config/runtimeEnv';
 
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 const RECOVERY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 unambiguous chars (power of 2)
@@ -30,9 +31,9 @@ function getMfaMasterKeyMaterial(): Buffer {
   if (envSecret && envSecret.length >= 16) {
     return Buffer.from(envSecret, 'utf8');
   }
-  if (process.env.NODE_ENV === 'production') {
+  if (process.env.NODE_ENV === 'production' && isHostingerMysqlConfigured()) {
     throw new Error(
-      'ADMIN_SESSION_SECRET (>= 32 chars) is required in production for MFA encryption.'
+      'ADMIN_SESSION_SECRET (>= 32 chars) is required in Hostinger production for MFA encryption.'
     );
   }
   if (!globalForTotpKey.__gvlEphemeralMfaSecret) {

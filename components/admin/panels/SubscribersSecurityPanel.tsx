@@ -399,7 +399,12 @@ export default function SubscribersSecurityPanel({
   const handleRevokeAllSessions = async () => {
     setRevokingAllSessions(true);
     try {
-      await postAdminAction({ action: 'revoke-all-sessions' });
+      const data = await postAdminAction({ action: 'revoke-all-sessions' });
+      if (!data.ok) {
+        setRevokingAllSessions(false);
+        showToast(String(data.error || 'Could not revoke active sessions'));
+        return;
+      }
       setAdminMemoryToken(null);
       onLocked?.();
       router.push('/admin');

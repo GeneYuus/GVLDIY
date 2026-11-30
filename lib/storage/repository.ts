@@ -292,7 +292,7 @@ const SEED_PUCK_PAGES: PuckPageRecord[] = [
 const INITIAL_SEED: ArchiveDataset = {
   siteSettings: {
     seasonTheme: 'fall',
-    defaultContrast: 'light',
+    defaultContrast: 'dark',
     archiveSubmissionEmail: 'submissions@greenvillediyarchive.org',
     calendarSubmissionEmail: 'calendar@greenvillediyarchive.org',
     auctionSubmissionEmail: 'auctions@thebartermarket.org',
@@ -933,17 +933,17 @@ const INITIAL_SEED: ArchiveDataset = {
     },
     {
       id: 'IT-07',
-      passPhase: 'Pass 9',
+      passPhase: 'Pass 12',
       title:
-        'Carved Bricolage Inktrap (90% wdth) Self-Hosted Typography, Open Header Tracking & Multi-Show Calendar Switcher',
+        'Avant-Garde Cyber-Editorial (Option 3): Syne + Noto Serif Thai + Plus Jakarta Sans + Space Mono, Obsidian #0A0E16 Default & HTTP 206 Audio Preview',
       area: 'UI & Media',
       priority: 'P0',
       status: 'Completed',
       rationale:
-        'Shipped in Pass 9: bundled self-hosted @fontsource-variable/bricolage-grotesque (standard wdth+opsz+wght), @fontsource-variable/azeret-mono, and @fontsource-variable/schibsted-grotesk under strict CSP font-src self, replaced negative header tracking with open architectural tracking (+0.055em/+0.035em/+0.015em), and added 4px mechanical same-day show keys in Calendar.',
+        'Shipped in Pass 12: retired legacy inktrap fonts in favor of self-hosted next/font/google 4-font architecture (Syne, Noto Serif Thai 400 curatorial prose, Plus Jakarta Sans UI, Space Mono mechanical telemetry), Obsidian #0A0E16 base with Light toggle, unified #FF5900 tactical accent, Curatorial Oral History frosted slabs, and zero-full-buffer HTTP 206 byte-range audio preview streaming.',
       prerequisite:
-        'Active across all public archive views, /p/[slug] zines, and /admin panels.',
-      createdAtIso: '2026-11-22T12:50:00Z',
+        'Active across all public archive views, /p/[slug] zines, /api/media/preview-audio, and /admin panels.',
+      createdAtIso: '2026-11-24T09:15:00Z',
     },
     {
       id: 'IT-08',

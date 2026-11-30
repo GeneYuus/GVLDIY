@@ -17,6 +17,16 @@ export function isHostingerMysqlConfigured(): boolean {
   );
 }
 
+export function isHostingerCutoverConfigured(): boolean {
+  return (
+    isHostingerMysqlConfigured() ||
+    Boolean(
+      process.env.ADMIN_PASSWORD_HASH?.trim() ||
+        process.env.ADMIN_PASSKEY?.trim()
+    )
+  );
+}
+
 export function resolveMysqlHost(): string {
   const raw = process.env.DB_HOST?.trim() || '';
   if (!raw) return '';
@@ -49,6 +59,12 @@ export function validateProductionAuthConfig(): {
     return { ok: true };
   }
 
+  // When running in AI Studio Shared Applet before Hostinger DB or admin secrets are configured,
+  // allow one-time scrypt passkey claiming in RAM rather than blocking /admin with 503.
+  if (!isHostingerCutoverConfigured()) {
+    return { ok: true };
+  }
+
   const hasPasswordHash = Boolean(process.env.ADMIN_PASSWORD_HASH?.trim());
   const hasLegacyPasskey = Boolean(process.env.ADMIN_PASSKEY?.trim());
   if (!hasPasswordHash && !hasLegacyPasskey) {
@@ -60,7 +76,7 @@ export function validateProductionAuthConfig(): {
   }
 
   const sessionSecret = process.env.ADMIN_SESSION_SECRET?.trim() || '';
-  if (sessionSecret.length < 32) {
+  if (isHostingerMysqlConfigured() && sessionSecret.length < 32) {
     return {
       ok: false,
       reason:
@@ -73,6 +89,7 @@ export function validateProductionAuthConfig(): {
 
 export function getRuntimePostureSnapshot(): RuntimePostureSnapshot {
   const mysqlReady = isHostingerMysqlConfigured();
+  const hostingerCutover = isHostingerCutoverConfigured();
   const host = resolveMysqlHost();
   const port = resolveMysqlPort();
   const adminPasswordHashConfigured = Boolean(
@@ -97,7 +114,7 @@ export function getRuntimePostureSnapshot(): RuntimePostureSnapshot {
 
   return {
     mode:
-      mysqlReady || process.env.NODE_ENV === 'production'
+      hostingerCutover && process.env.NODE_ENV === 'production'
         ? 'hostinger-production'
         : 'preview-demo',
     activePort: resolveRuntimePort(),

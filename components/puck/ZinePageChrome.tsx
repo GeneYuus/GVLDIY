@@ -1,18 +1,18 @@
 // components/puck/ZinePageChrome.tsx
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
-import {
-  ArrowLeft,
-  ArrowUpRight,
-  Flower2,
-  Leaf,
-  Snowflake,
-  Sun,
-} from 'lucide-react';
+import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { ContrastMode, SeasonTheme } from '@/types/archive';
-import { useAdminMemoryToken } from '@/lib/dal/adminClientSession';
+import {
+  createBoundaryNavHandler,
+  useAdminMemoryToken,
+} from '@/lib/dal/adminClientSession';
+import {
+  useContrastPreference,
+  useThemePalette,
+} from '@/lib/theme/useContrastPreference';
 
 interface ZinePageChromeProps {
   title: string;
@@ -23,54 +23,38 @@ interface ZinePageChromeProps {
   children: React.ReactNode;
 }
 
-function SeasonEmblem({ season }: { season: SeasonTheme }) {
-  const cls = 'w-4 h-4 text-[var(--accent)] shrink-0';
-  if (season === 'spring') return <Flower2 className={cls} aria-hidden="true" />;
-  if (season === 'summer') return <Sun className={cls} aria-hidden="true" />;
-  if (season === 'winter') return <Snowflake className={cls} aria-hidden="true" />;
-  return <Leaf className={cls} aria-hidden="true" />;
-}
-
 export default function ZinePageChrome({
   title,
   slug,
-  seasonTheme,
   defaultContrast,
   isAdminAuthenticated,
   children,
 }: ZinePageChromeProps) {
-  const [contrast, setContrast] = useState<ContrastMode>(defaultContrast);
+  const [contrast, toggleContrast] = useContrastPreference(defaultContrast);
+  const [palette, togglePalette] = useThemePalette('tea-carbon');
   const memoryToken = useAdminMemoryToken();
   const canEdit = isAdminAuthenticated || Boolean(memoryToken);
-
-  useEffect(() => {
-    document.documentElement.setAttribute('data-season', seasonTheme);
-  }, [seasonTheme]);
-
-  useEffect(() => {
-    if (contrast === 'dark') {
-      document.documentElement.setAttribute('data-contrast', 'dark');
-      document.documentElement.setAttribute('data-theme', 'dark');
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.removeAttribute('data-contrast');
-      document.documentElement.setAttribute('data-theme', 'light');
-      document.documentElement.classList.remove('dark');
-    }
-  }, [contrast]);
 
   return (
     <div className="min-h-screen flex flex-col">
       <header className="masthead">
         <div className="brand-wrap min-w-0">
-          <Link href="/" prefetch={false} className="typo-action shrink-0" aria-label="Back to Archive">
+          <Link
+            href="/"
+            prefetch={false}
+            onClick={createBoundaryNavHandler('/')}
+            className="typo-action shrink-0"
+            aria-label="Back to Archive"
+          >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Archive</span>
           </Link>
-          <span className="text-[var(--mute)] font-mono text-xs hidden sm:inline" aria-hidden="true">
+          <span
+            className="text-[var(--mute)] font-mono text-xs hidden sm:inline"
+            aria-hidden="true"
+          >
             /
           </span>
-          <SeasonEmblem season={seasonTheme} />
           <h1 className="brand-title truncate">{title}</h1>
         </div>
 
@@ -79,6 +63,9 @@ export default function ZinePageChrome({
             <Link
               href={`/admin/editor/${encodeURIComponent(slug)}`}
               prefetch={false}
+              onClick={createBoundaryNavHandler(
+                `/admin/editor/${encodeURIComponent(slug)}`
+              )}
               className="typo-action typo-action-accent"
             >
               <span>Edit in Puck</span>
@@ -87,10 +74,24 @@ export default function ZinePageChrome({
           )}
           <button
             type="button"
-            className="typo-action"
-            onClick={() => setContrast((c) => (c === 'dark' ? 'light' : 'dark'))}
+            className="btn-mechanical whitespace-nowrap shrink-0"
+            onClick={togglePalette}
+            title="Compare Tea & Carbon prototype against previous Obsidian palette"
           >
-            {contrast === 'dark' ? 'Light' : 'Dark'}
+            {palette === 'tea-carbon' ? '[ TEA & CARBON ]' : '[ OBSIDIAN ]'}
+          </button>
+          <button
+            type="button"
+            className="btn-mechanical whitespace-nowrap shrink-0"
+            onClick={toggleContrast}
+          >
+            {palette === 'tea-carbon'
+              ? contrast === 'dark'
+                ? '[ TEA LIGHT ]'
+                : '[ CARBON DARK ]'
+              : contrast === 'dark'
+              ? '[ LIGHT MODE ]'
+              : '[ OBSIDIAN MODE ]'}
           </button>
         </div>
       </header>

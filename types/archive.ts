@@ -2,6 +2,7 @@
 
 export type SeasonTheme = 'fall' | 'spring' | 'summer' | 'winter';
 export type ContrastMode = 'light' | 'dark';
+export type ThemePalette = 'tea-carbon' | 'obsidian';
 
 export type PublicArchiveSection =
   | 'videos'
@@ -237,6 +238,7 @@ export interface FutureTaskLedgerItem {
     | 'Pass 9'
     | 'Pass 10'
     | 'Pass 11'
+    | 'Pass 12'
     | 'Hostinger'
     | 'Storage / CDN';
   title: string;

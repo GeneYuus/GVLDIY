@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { ContrastMode, PuckPageRecord, SeasonTheme } from '@/types/archive';
 import {
   adminFetch,
+  createBoundaryNavHandler,
   useAdminMemoryToken,
 } from '@/lib/dal/adminClientSession';
 import AdminLoginForm from '@/components/admin/AdminLoginForm';
@@ -37,7 +38,6 @@ export default function PuckEditorSessionGate({
   initialPage,
   demoModeAvailable,
   setupError,
-  seasonTheme,
   defaultContrast,
 }: PuckEditorSessionGateProps) {
   const [page, setPage] = useState<PuckPageRecord | null>(initialPage);
@@ -46,13 +46,17 @@ export default function PuckEditorSessionGate({
   const [resolvedTokenCheck, setResolvedTokenCheck] = useState(false);
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-season', seasonTheme);
-    if (defaultContrast === 'dark') {
+    const mode = defaultContrast || 'dark';
+    if (mode === 'dark') {
       document.documentElement.setAttribute('data-contrast', 'dark');
+      document.documentElement.setAttribute('data-theme', 'dark');
+      document.documentElement.classList.add('dark');
     } else {
-      document.documentElement.removeAttribute('data-contrast');
+      document.documentElement.setAttribute('data-contrast', 'light');
+      document.documentElement.setAttribute('data-theme', 'light');
+      document.documentElement.classList.remove('dark');
     }
-  }, [seasonTheme, defaultContrast]);
+  }, [defaultContrast]);
 
   const fetchPuckPageAfterUnlock = useCallback(async () => {
     try {
@@ -106,7 +110,12 @@ export default function PuckEditorSessionGate({
         <p className="font-mono text-sm text-[var(--ink)]">
           Puck layout &ldquo;{slug}&rdquo; was not found.
         </p>
-        <Link href="/admin" prefetch={false} className="btn-arch active">
+        <Link
+          href="/admin"
+          prefetch={false}
+          onClick={createBoundaryNavHandler('/admin')}
+          className="btn-arch active"
+        >
           Back to Admin Manager
         </Link>
       </div>

@@ -1,5 +1,6 @@
 // lib/puck/puck.config.tsx
 import React from 'react';
+import Link from 'next/link';
 import type { Config, Slot } from '@puckeditor/core';
 import { ArrowUpRight } from 'lucide-react';
 import { MediaSourceType } from '@/types/archive';
@@ -61,19 +62,19 @@ const ACCENT_HEX: Record<
     cta: 'var(--cta-bright)',
   },
   sienna: {
-    text: '#D95D18',
-    border: 'rgba(217, 93, 24, 0.34)',
-    cta: '#FF5900',
+    text: 'var(--accent)',
+    border: 'var(--teal-rim)',
+    cta: 'var(--cta-bright)',
   },
   sage: {
-    text: '#1B8057',
-    border: 'rgba(27, 128, 87, 0.34)',
-    cta: '#149A62',
+    text: 'var(--accent)',
+    border: 'var(--teal-rim)',
+    cta: 'var(--cta-bright)',
   },
   ice: {
-    text: '#1A5FB4',
-    border: 'rgba(26, 95, 180, 0.34)',
-    cta: '#1E6FD9',
+    text: 'var(--accent)',
+    border: 'var(--bark-rim)',
+    cta: 'var(--cta-bright)',
   },
 };
 
@@ -116,12 +117,10 @@ export const puckConfig: Config<ArchivePuckProps> = {
         ctaUrl: { type: 'text', label: 'CTA Link URL (e.g. /p/slug)' },
         accentStyle: {
           type: 'select',
-          label: 'Accent Tone',
+          label: 'Border & Accent Emphasis',
           options: [
-            { label: 'Theme Default', value: 'neutral' },
-            { label: 'Fall Sienna', value: 'sienna' },
-            { label: 'Spring Sage', value: 'sage' },
-            { label: 'Winter Ice', value: 'ice' },
+            { label: 'Glass Hairline Rim', value: 'neutral' },
+            { label: 'Accent Emphasis Rim', value: 'sienna' },
           ],
         },
       },
@@ -148,33 +147,43 @@ export const puckConfig: Config<ArchivePuckProps> = {
             <div className="min-w-0 max-w-2xl">
               {eyebrow && (
                 <div
-                  className="font-mono text-[11px] font-semibold tracking-wide mb-1"
+                  className="font-mono text-[10.5px] font-bold uppercase tracking-[0.05em] mb-1.5"
                   style={{ color: tone.text }}
                 >
                   {eyebrow}
                 </div>
               )}
-              <h3 className="plate-title m-0 text-base sm:text-lg text-balance">
+              <h3 className="plate-title m-0 text-base sm:text-xl text-balance">
                 {headline}
               </h3>
               {description && (
-                <p className="mt-1.5 mb-0 text-sm text-[var(--ink-2)] leading-relaxed">
+                <p className="curatorial-prose mt-2 mb-0 text-[14.5px] sm:text-[15px]">
                   {description}
                 </p>
               )}
             </div>
 
             {ctaLabel && safeHref ? (
-              <a
-                href={safeHref}
-                target={isExternalHttp ? '_blank' : undefined}
-                rel={isExternalHttp ? 'noopener noreferrer' : undefined}
-                className="btn-arch shrink-0 self-start sm:self-center text-white border-transparent"
-                style={{ backgroundColor: tone.cta }}
-              >
-                <span>{ctaLabel}</span>
-                <ArrowUpRight className="w-3.5 h-3.5" />
-              </a>
+              isExternalHttp || !safeHref.startsWith('/') ? (
+                <a
+                  href={safeHref}
+                  target={isExternalHttp ? '_blank' : undefined}
+                  rel={isExternalHttp ? 'noopener noreferrer' : undefined}
+                  className="btn-arch btn-cta-bright shrink-0 self-start sm:self-center"
+                >
+                  <span>{ctaLabel}</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </a>
+              ) : (
+                <Link
+                  href={safeHref}
+                  prefetch={false}
+                  className="btn-arch btn-cta-bright shrink-0 self-start sm:self-center"
+                >
+                  <span>{ctaLabel}</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </Link>
+              )
             ) : ctaLabel && ctaUrl ? (
               <button
                 type="button"
@@ -257,7 +266,7 @@ export const puckConfig: Config<ArchivePuckProps> = {
           <article className="puck-plate-frame mb-5">
             <div>
               <div
-                className={`w-full ${ratioClass} bg-[#11151D] border-b border-[var(--grid-hairline)] overflow-hidden flex items-center justify-center`}
+                className={`w-full ${ratioClass} bg-[var(--media-frame-bg)] border-b border-[var(--grid-hairline)] overflow-hidden flex items-center justify-center`}
               >
                 {resolvedSrc ? (
                   /* eslint-disable-next-line @next/next/no-img-element */
@@ -269,22 +278,22 @@ export const puckConfig: Config<ArchivePuckProps> = {
                     className="w-full h-full object-cover block"
                   />
                 ) : (
-                  <span className="font-mono text-xs text-slate-400 px-4 text-center">
+                  <span className="font-mono text-xs text-[var(--ink-mono)] px-4 text-center">
                     {heading || 'Archival Media Plate'}
                   </span>
                 )}
               </div>
               <div className={padClass}>
                 {kicker && (
-                  <div className="font-mono text-xs text-[var(--mute)] mb-1">
+                  <div className="font-mono text-[10.5px] font-bold uppercase tracking-[0.05em] text-[var(--accent)] mb-1.5">
                     {kicker}
                   </div>
                 )}
-                <h3 className="plate-title m-0 text-base">
+                <h3 className="plate-title m-0 text-base sm:text-lg">
                   {heading}
                 </h3>
                 {body && (
-                  <p className="mt-1.5 mb-0 text-sm text-[var(--ink-2)] leading-relaxed">
+                  <p className="curatorial-prose mt-2 mb-0 text-[14.5px]">
                     {body}
                   </p>
                 )}
@@ -386,7 +395,7 @@ export const puckConfig: Config<ArchivePuckProps> = {
         const resolvedImg = resolveMediaUrl(sourceType, photoSource, '');
         return (
           <article className="memorial-block memorial-block-standalone mb-5">
-            <div className="bg-[#11151D] min-h-[188px] flex items-center justify-center overflow-hidden">
+            <div className="bg-[var(--media-frame-bg)] min-h-[188px] flex items-center justify-center overflow-hidden">
               {resolvedImg ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
@@ -397,19 +406,19 @@ export const puckConfig: Config<ArchivePuckProps> = {
                   className="memorial-img"
                 />
               ) : (
-                <span className="font-mono text-xs text-slate-400 px-4 text-center">
+                <span className="font-mono text-xs text-[var(--ink-mono)] px-4 text-center">
                   {spotName}
                 </span>
               )}
             </div>
             <div className="memorial-body">
-              <div className="font-mono text-xs text-[var(--mute)] tabular-nums">
+              <div className="font-mono text-[10.5px] font-bold uppercase tracking-[0.05em] text-[var(--accent)] tabular-nums">
                 {activeYears} · {neighborhood}
               </div>
-              <h3 className="plate-title m-0 text-lg">
+              <h3 className="plate-title m-0 text-lg sm:text-xl">
                 {spotName}
               </h3>
-              <p className="m-0 text-sm text-[var(--ink-2)] leading-relaxed">
+              <p className="curatorial-prose m-0 text-[14.5px] sm:text-[15px]">
                 {tributeBody}
               </p>
             </div>
@@ -507,7 +516,7 @@ export const puckConfig: Config<ArchivePuckProps> = {
       render: ({ title, heightPx, rawHtml }) => {
         const safeHeight = Math.max(120, Math.min(1200, Number(heightPx) || 210));
         return (
-          <div className="mb-5 border border-[var(--grid-hairline-strong)] overflow-hidden bg-[#12151C]">
+          <div className="mb-5 border border-[var(--grid-hairline-strong)] overflow-hidden bg-[var(--media-frame-bg)]">
             <iframe
               title={title || 'Sandboxed HTML Zine'}
               sandbox=""

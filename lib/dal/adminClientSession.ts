@@ -46,7 +46,7 @@ export async function adminFetch(
   return fetch(input, {
     ...init,
     headers,
-    credentials: 'include',
+    credentials: 'same-origin',
   });
 }
 
@@ -70,4 +70,13 @@ export async function downloadAuthenticatedFile(
   } catch {
     return false;
   }
+}
+
+export function createBoundaryNavHandler(
+  _href: string,
+  beforeNavigate?: () => void
+) {
+  return () => {
+    beforeNavigate?.();
+  };
 }

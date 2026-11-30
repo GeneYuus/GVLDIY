@@ -24,7 +24,6 @@ export default function AdminSessionGate({
   initialAdminData,
   demoModeAvailable,
   setupError,
-  seasonTheme,
   defaultContrast,
 }: AdminSessionGateProps) {
   const [adminData, setAdminData] = useState<AdminHydratedPayload | null>(
@@ -35,17 +34,17 @@ export default function AdminSessionGate({
   const [resolvedTokenCheck, setResolvedTokenCheck] = useState(false);
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-season', seasonTheme);
-    if (defaultContrast === 'dark') {
+    const mode = defaultContrast || 'dark';
+    if (mode === 'dark') {
       document.documentElement.setAttribute('data-contrast', 'dark');
       document.documentElement.setAttribute('data-theme', 'dark');
       document.documentElement.classList.add('dark');
     } else {
-      document.documentElement.removeAttribute('data-contrast');
+      document.documentElement.setAttribute('data-contrast', 'light');
       document.documentElement.setAttribute('data-theme', 'light');
       document.documentElement.classList.remove('dark');
     }
-  }, [seasonTheme, defaultContrast]);
+  }, [defaultContrast]);
 
   // Hydrate via in-memory Bearer token when third-party iframe cookies are blocked
   useEffect(() => {

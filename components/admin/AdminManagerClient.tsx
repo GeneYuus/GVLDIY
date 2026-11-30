@@ -36,18 +36,22 @@ import {
   RuntimePostureSnapshot,
   SceneArtist,
   SceneChatMessage,
-  SeasonTheme,
   ShowCalendarEvent,
   SubscriberCsvRow,
   TimelineEra,
   VideoTape,
 } from '@/types/archive';
-import { adminFetch, setAdminMemoryToken } from '@/lib/dal/adminClientSession';
+import {
+  adminFetch,
+  createBoundaryNavHandler,
+  setAdminMemoryToken,
+} from '@/lib/dal/adminClientSession';
 import VideosFlacPanel from '@/components/admin/panels/VideosFlacPanel';
 import PhotosArtistsPanel from '@/components/admin/panels/PhotosArtistsPanel';
 import TimelineRememberedPanel from '@/components/admin/panels/TimelineRememberedPanel';
 import CalendarAuctionsPanel from '@/components/admin/panels/CalendarAuctionsPanel';
 import SubscribersSecurityPanel from '@/components/admin/panels/SubscribersSecurityPanel';
+import { useThemePalette } from '@/lib/theme/useContrastPreference';
 
 interface AdminManagerClientProps {
   initialData: ArchiveDataset & {
@@ -68,6 +72,7 @@ export default function AdminManagerClient({ initialData, onLocked }: AdminManag
   const [mediaSub, setMediaSub] = useState<MediaSubSection>('flac');
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [siteSettings, setSiteSettings] = useState<AdminSiteSettings>(initialData.siteSettings);
+  const [palette, togglePalette, setPalette] = useThemePalette('tea-carbon');
   const [puckPages, setPuckPages] = useState<PuckPageRecord[]>(initialData.puckPages || []);
   const [videos, setVideos] = useState<VideoTape[]>(initialData.videos);
   const [audioTracks, setAudioTracks] = useState<FlacRecording[]>(initialData.audio);
@@ -109,39 +114,46 @@ export default function AdminManagerClient({ initialData, onLocked }: AdminManag
   }, [toastMsg]);
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-season', siteSettings.seasonTheme);
     if (siteSettings.defaultContrast === 'dark') {
       document.documentElement.setAttribute('data-contrast', 'dark');
       document.documentElement.setAttribute('data-theme', 'dark');
       document.documentElement.classList.add('dark');
     } else {
-      document.documentElement.removeAttribute('data-contrast');
+      document.documentElement.setAttribute('data-contrast', 'light');
       document.documentElement.setAttribute('data-theme', 'light');
       document.documentElement.classList.remove('dark');
     }
-  }, [siteSettings.seasonTheme, siteSettings.defaultContrast]);
+  }, [siteSettings.defaultContrast]);
 
   const postAdminAction = async (payload: Record<string, unknown>): Promise<Record<string, unknown>> => {
-    const res = await adminFetch('/api/admin/actions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    if (res.status === 401) {
-      setAdminMemoryToken(null);
-      if (onLocked) onLocked();
-      else router.push('/admin/login');
-      throw new Error('Session expired');
+    try {
+      const res = await adminFetch('/api/admin/actions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (res.status === 401) {
+        setAdminMemoryToken(null);
+        if (onLocked) onLocked();
+        else router.push('/admin/login');
+        return { ok: false, error: 'Session expired' };
+      }
+      return await res.json();
+    } catch {
+      showToast('Connection interrupted — please retry');
+      return { ok: false, error: 'Connection interrupted' };
     }
-    return res.json();
   };
 
   const handleLogout = async () => {
-    await adminFetch('/api/admin/auth', { method: 'DELETE' });
+    try {
+      await adminFetch('/api/admin/auth', { method: 'DELETE' });
+    } catch {
+      // Clear local session posture even if network reset during logout
+    }
     setAdminMemoryToken(null);
     onLocked?.();
-    router.push('/');
-    router.refresh();
+    window.location.assign('/');
   };
 
   const handleSaveSiteSettings = async (patch: Partial<Omit<AdminSiteSettings, 'updatedAtIso'>>, label?: string) => {
@@ -224,7 +236,15 @@ export default function AdminManagerClient({ initialData, onLocked }: AdminManag
           </span>
         </div>
         <div className="top-bar-actions">
-          <Link href="/" prefetch={false} className="typo-action"><ArrowLeft className="w-3.5 h-3.5" /><span>Archive</span></Link>
+          <button
+            type="button"
+            className="btn-mechanical whitespace-nowrap shrink-0"
+            onClick={togglePalette}
+            title="Compare Tea & Carbon prototype against previous Obsidian palette"
+          >
+            {palette === 'tea-carbon' ? '[ TEA & CARBON ]' : '[ OBSIDIAN ]'}
+          </button>
+          <Link href="/" prefetch={false} onClick={createBoundaryNavHandler('/')} className="typo-action"><ArrowLeft className="w-3.5 h-3.5" /><span>Archive</span></Link>
           <span className="text-[var(--mute)] font-mono text-xs" aria-hidden="true">·</span>
           <button type="button" onClick={handleLogout} className="typo-action"><Lock className="w-3.5 h-3.5" /><span>Lock Session</span></button>
         </div>
@@ -373,50 +393,138 @@ export default function AdminManagerClient({ initialData, onLocked }: AdminManag
             <section className="glass-panel p-6 flex flex-col justify-between gap-5">
               <div>
                 <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--accent)] mb-1.5">
-                  Global Seasonal Silhouette &amp; Ambient Palette
+                  Prototype Palette Preset
                 </h2>
-                <p className="text-xs text-[var(--mute)] mb-4">
-                  Controls the seasonal ambient color pools and monochrome emblem for all public visitors.
+                <p className="text-xs text-[var(--mute)] mb-3.5">
+                  Compare the new Tea &amp; Carbon liquid glass palette (default) directly against the previous Obsidian theme.
                 </p>
-                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mb-6 pb-5 border-b border-[var(--glass-border)]">
-                  {([
-                    { id: 'fall', label: 'Fall · Sienna' },
-                    { id: 'spring', label: 'Spring · Sage' },
-                    { id: 'summer', label: 'Summer · Sun' },
-                    { id: 'winter', label: 'Winter · Ice' },
-                  ] as { id: SeasonTheme; label: string }[]).map((s) => (
-                    <button
-                      key={s.id}
-                      type="button"
-                      aria-pressed={siteSettings.seasonTheme === s.id}
-                      className={`typo-action ${siteSettings.seasonTheme === s.id ? 'active' : ''}`}
-                      onClick={() => handleSaveSiteSettings({ seasonTheme: s.id }, `Season switched to ${s.id.toUpperCase()}`)}
-                    >
-                      {s.label}
-                    </button>
-                  ))}
-                </div>
-                <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--accent)] mb-2.5">
-                  Default Site Polarity
-                </h2>
-                <div className="flex flex-wrap items-center gap-5">
+                <div className="flex flex-wrap items-center gap-3 mb-5 pb-5 border-b border-[var(--glass-border)]">
                   <button
                     type="button"
-                    aria-pressed={siteSettings.defaultContrast === 'light'}
-                    className={`typo-action ${siteSettings.defaultContrast === 'light' ? 'active' : ''}`}
-                    onClick={() => handleSaveSiteSettings({ defaultContrast: 'light' }, 'Default contrast: Light Specular Glass')}
+                    aria-pressed={palette === 'tea-carbon'}
+                    className={`btn-mechanical ${palette === 'tea-carbon' ? 'active' : ''}`}
+                    onClick={() => {
+                      setPalette('tea-carbon');
+                      showToast('Active palette: Tea & Carbon Prototype');
+                    }}
                   >
-                    Light Specular Glass
+                    [ TEA &amp; CARBON · PROTOTYPE ]
                   </button>
-                  <span className="text-[var(--mute)] font-mono text-xs">/</span>
+                  <button
+                    type="button"
+                    aria-pressed={palette === 'obsidian'}
+                    className={`btn-mechanical ${palette === 'obsidian' ? 'active' : ''}`}
+                    onClick={() => {
+                      setPalette('obsidian');
+                      showToast('Active palette: Obsidian (Previous)');
+                    }}
+                  >
+                    [ OBSIDIAN · PREVIOUS ]
+                  </button>
+                </div>
+
+                <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--accent)] mb-1.5">
+                  Default Site Polarity
+                </h2>
+                <p className="text-xs text-[var(--mute)] mb-3.5">
+                  Sets the initial surface posture for visitors arriving on the archive or standalone zines. Visitors can toggle light or dark mode in the masthead.
+                </p>
+                <div className="flex flex-wrap items-center gap-3 mb-6 pb-5 border-b border-[var(--glass-border)]">
                   <button
                     type="button"
                     aria-pressed={siteSettings.defaultContrast === 'dark'}
-                    className={`typo-action ${siteSettings.defaultContrast === 'dark' ? 'active' : ''}`}
-                    onClick={() => handleSaveSiteSettings({ defaultContrast: 'dark' }, 'Default contrast: Dark Obsidian Glass')}
+                    className={`btn-mechanical ${siteSettings.defaultContrast === 'dark' ? 'active' : ''}`}
+                    onClick={() =>
+                      handleSaveSiteSettings(
+                        { defaultContrast: 'dark' },
+                        palette === 'tea-carbon'
+                          ? 'Default polarity: Carbon Dark (#201D1D)'
+                          : 'Default polarity: Obsidian Dark (#0A0E16)'
+                      )
+                    }
                   >
-                    Dark Obsidian Glass
+                    {palette === 'tea-carbon'
+                      ? '[ CARBON DARK · #201D1D ]'
+                      : '[ OBSIDIAN DARK · #0A0E16 ]'}
                   </button>
+                  <button
+                    type="button"
+                    aria-pressed={siteSettings.defaultContrast === 'light'}
+                    className={`btn-mechanical ${siteSettings.defaultContrast === 'light' ? 'active' : ''}`}
+                    onClick={() =>
+                      handleSaveSiteSettings(
+                        { defaultContrast: 'light' },
+                        palette === 'tea-carbon'
+                          ? 'Default polarity: Tea Green Light (#DBEDBF)'
+                          : 'Default polarity: Light Specular Glass'
+                      )
+                    }
+                  >
+                    {palette === 'tea-carbon'
+                      ? '[ TEA GREEN LIGHT · #DBEDBF ]'
+                      : '[ LIGHT SPECULAR GLASS ]'}
+                  </button>
+                </div>
+
+                <h3 className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ink-primary)] m-0 mb-2.5">
+                  Active Design System Tokens
+                </h3>
+                {palette === 'tea-carbon' ? (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
+                    {[
+                      { hex: '#DBEDBF', name: 'Tea Green', role: 'Dark CTA / Light Ground' },
+                      { hex: '#201D1D', name: 'Carbon Black', role: 'Dark Ground / Light Ink' },
+                      { hex: '#1E555C', name: 'Dark Teal', role: 'Light CTA / Glass Rim' },
+                      { hex: '#633F2C', name: 'Brown Bark', role: 'Warm Glass / Mono Meta' },
+                    ].map((swatch) => (
+                      <div
+                        key={swatch.hex}
+                        className="rounded-[var(--r-xs)] border border-[var(--glass-border)] p-2 bg-[var(--glass-pill)]"
+                      >
+                        <div
+                          className="h-6 w-full rounded-[3px] border border-black/15 mb-1.5"
+                          style={{ backgroundColor: swatch.hex }}
+                          aria-hidden="true"
+                        />
+                        <div className="font-mono text-[10px] font-bold text-[var(--ink-primary)] tabular-nums">
+                          {swatch.hex}
+                        </div>
+                        <div className="font-sans text-[11px] font-medium text-[var(--ink-body)]">
+                          {swatch.name}
+                        </div>
+                        <div className="font-mono text-[9px] text-[var(--ink-mono)] leading-tight mt-0.5">
+                          {swatch.role}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <dl className="grid grid-cols-2 gap-3 text-xs mb-3">
+                    <div>
+                      <dt className="font-mono text-[10px] uppercase tracking-[0.05em] text-[var(--ink-mono)]">
+                        Tactical Primary Accent
+                      </dt>
+                      <dd className="m-0 mt-0.5 font-mono font-bold text-[var(--accent)]">
+                        #FF5900 · Safety Orange
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="font-mono text-[10px] uppercase tracking-[0.05em] text-[var(--ink-mono)]">
+                        Canvas Base
+                      </dt>
+                      <dd className="m-0 mt-0.5 font-mono text-[var(--ink-primary)]">
+                        #0A0E16 · Obsidian
+                      </dd>
+                    </div>
+                  </dl>
+                )}
+                <div className="text-xs">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.05em] text-[var(--ink-mono)]">
+                    Typography Stack:{' '}
+                  </span>
+                  <span className="font-sans text-[var(--ink-primary)]">
+                    Syne · Noto Serif Thai · Plus Jakarta · Space Mono
+                  </span>
                 </div>
               </div>
             </section>

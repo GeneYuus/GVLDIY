@@ -434,7 +434,7 @@ export default function SamplyFlacDeck({
 
             {hoverPct !== null && (
               <div
-                className="pointer-events-none absolute top-1 px-1.5 py-0.5 rounded-[3px] bg-slate-950/85 text-white font-mono text-[10px] tabular-nums -translate-x-1/2"
+                className="pointer-events-none absolute top-1 px-1.5 py-0.5 rounded-[3px] bg-[var(--scrim-bg)] text-[var(--scrim-live-ink)] font-mono text-[10px] tabular-nums -translate-x-1/2"
                 style={{ left: `${Math.max(8, Math.min(92, hoverPct))}%` }}
               >
                 {formatAudioSec((hoverPct / 100) * currentTrack.durationSec)}
@@ -465,8 +465,8 @@ export default function SamplyFlacDeck({
                     title={`@${w.author} at ${formatAudioSec(w.timestampSec || 0)}: ${w.text}`}
                     className={`absolute top-0 -translate-x-1/2 w-2.5 h-2.5 rounded-full border transition-transform hover:scale-125 ${
                       isSelected
-                        ? 'bg-[var(--cta-bright)] border-white scale-125'
-                        : 'bg-[var(--accent)] border-white/80 opacity-85'
+                        ? 'bg-[var(--cta-bright)] border-[var(--bg-ground)] scale-125'
+                        : 'bg-[var(--accent)] border-[var(--bg-ground)] opacity-90'
                     }`}
                     aria-label={`Jump to note by ${w.author} at ${formatAudioSec(
                       w.timestampSec || 0

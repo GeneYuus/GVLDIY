@@ -9,7 +9,11 @@ import '@puckeditor/core/puck.css';
 import { ArrowLeft, ArrowUpRight, CheckCircle2 } from 'lucide-react';
 import { puckConfig, type ArchivePuckProps } from '@/lib/puck/puck.config';
 import { PuckPageRecord, PuckSerializedData } from '@/types/archive';
-import { adminFetch, setAdminMemoryToken } from '@/lib/dal/adminClientSession';
+import {
+  adminFetch,
+  createBoundaryNavHandler,
+  setAdminMemoryToken,
+} from '@/lib/dal/adminClientSession';
 
 interface PuckEditorClientProps {
   page: PuckPageRecord;
@@ -85,7 +89,12 @@ export default function PuckEditorClient({ page }: PuckEditorClientProps) {
     <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--ink)]">
       <div className="masthead z-20">
         <div className="flex items-center gap-3 min-w-0">
-          <Link href="/admin" prefetch={false} className="typo-action shrink-0">
+          <Link
+            href="/admin"
+            prefetch={false}
+            onClick={createBoundaryNavHandler('/admin')}
+            className="typo-action shrink-0"
+          >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Admin Manager</span>
           </Link>

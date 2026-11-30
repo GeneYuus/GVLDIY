@@ -9,6 +9,7 @@ import { cookies, headers } from 'next/headers';
 import type { NextResponse } from 'next/server';
 import type { RowDataPacket } from 'mysql2/promise';
 import {
+  isHostingerCutoverConfigured,
   isHostingerMysqlConfigured,
   isPreviewDemoUnlockAllowed,
   validateProductionAuthConfig,
@@ -322,13 +323,16 @@ export async function verifyOrClaimAdminPasskey(
     return verifyAgainstEncodedHash(clean, bootEncoded);
   }
 
-  // 3. Production safety lock: NEVER allow TOFU passkey claiming in production
-  if (process.env.NODE_ENV === 'production') {
+  // 3. Hostinger production safety lock: NEVER allow TOFU passkey claiming when Hostinger DB/secrets are configured
+  if (isHostingerCutoverConfigured()) {
     return false;
   }
 
-  // 4. Development / Preview only: allow claiming a session test key in RAM
+  // 4. Unconfigured Preview / Shared Applet: allow one-time scrypt passkey claim in RAM (locks once claimed)
   if (!globalForAdminAuth.__gvlClaimedAdminHash) {
+    if (process.env.NODE_ENV === 'production' && clean.length < 12) {
+      return false;
+    }
     const salt = randomBytes(32);
     const derived = await deriveScryptKeyAsync(clean, salt);
     globalForAdminAuth.__gvlClaimedAdminHash = `scrypt$${SCRYPT_N}$${SCRYPT_R}$${SCRYPT_P}$${salt.toString(
@@ -1050,8 +1054,10 @@ export function appendAdminSessionCookie(
   const maxAge = 60 * 60 * 12;
   const encoded = encodeURIComponent(token);
   const https = isHttpsRequest(req);
+  const hostingerProd =
+    process.env.NODE_ENV === 'production' && isHostingerCutoverConfigured();
 
-  if (process.env.NODE_ENV === 'production' && https) {
+  if (hostingerProd && https) {
     res.headers.append(
       'Set-Cookie',
       `${PROD_HOST_COOKIE_NAME}=${encoded}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Strict`
@@ -1060,7 +1066,7 @@ export function appendAdminSessionCookie(
   }
 
   if (https) {
-    // Non-production HTTPS preview iframe only
+    // AI Studio HTTPS Dev Preview & Shared Applet iframe cookie
     res.headers.append(
       'Set-Cookie',
       `${PREVIEW_COOKIE_NAME}=${encoded}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=None; Partitioned`
@@ -1075,8 +1081,10 @@ export function appendAdminSessionCookie(
 
 export function clearAdminSessionCookie(res: NextResponse, req: Request): void {
   const https = isHttpsRequest(req);
+  const hostingerProd =
+    process.env.NODE_ENV === 'production' && isHostingerCutoverConfigured();
 
-  if (process.env.NODE_ENV === 'production' && https) {
+  if (hostingerProd && https) {
     res.headers.append(
       'Set-Cookie',
       `${PROD_HOST_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict`

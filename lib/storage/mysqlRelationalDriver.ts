@@ -575,7 +575,7 @@ function mapSiteConfigRow(
   if (!row) return structuredClone(fallback);
   const season = String(row.season_theme || fallback.seasonTheme) as SeasonTheme;
   const contrast = String(
-    row.default_contrast || fallback.defaultContrast
+    row.default_contrast || fallback.defaultContrast || 'dark'
   ) as ContrastMode;
   return {
     seasonTheme: ['fall', 'spring', 'summer', 'winter'].includes(season)
@@ -583,7 +583,7 @@ function mapSiteConfigRow(
       : fallback.seasonTheme,
     defaultContrast: ['light', 'dark'].includes(contrast)
       ? contrast
-      : fallback.defaultContrast,
+      : 'dark',
     archiveSubmissionEmail: String(
       row.archive_submission_email || fallback.archiveSubmissionEmail
     ),

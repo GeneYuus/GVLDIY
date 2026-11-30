@@ -12,6 +12,7 @@ import {
 } from '@/types/archive';
 import {
   adminFetch,
+  createBoundaryNavHandler,
   setAdminMemoryToken,
 } from '@/lib/dal/adminClientSession';
 import LiquidGlassStage from '@/components/fx/LiquidGlassStage';
@@ -146,7 +147,12 @@ export default function AdminLoginForm({
                 : '00 · Curator Gateway'}
             </span>
           </span>
-          <Link href="/" prefetch={false} className="typo-action whitespace-nowrap shrink-0">
+          <Link
+            href="/"
+            prefetch={false}
+            onClick={createBoundaryNavHandler('/')}
+            className="typo-action whitespace-nowrap shrink-0"
+          >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Archive</span>
           </Link>
@@ -166,7 +172,7 @@ export default function AdminLoginForm({
               : 'Enter the 6-digit code from Microsoft Authenticator or Google Authenticator to complete sign-in.'
             : demoModeAvailable
             ? 'Port 3000 Demo Posture active: unlock in one click below, or sign in with curator passkey (enforces 2FA when enrolled).'
-            : 'Hostinger Production Posture active: enter your curator passkey to manage archive records.'}
+            : 'Enter your curator passkey to unlock Admin Manager (on first run before secrets are configured, enter a 12+ character passkey to claim this session).'}
         </p>
 
         {setupError && (
@@ -221,7 +227,9 @@ export default function AdminLoginForm({
                   value={passkey}
                   onChange={(e) => setPasskey(e.target.value)}
                   placeholder={
-                    demoModeAvailable ? 'Optional custom session key' : ''
+                    demoModeAvailable
+                      ? 'Optional custom session key'
+                      : '12+ character curator passkey'
                   }
                   className="input-clean w-full"
                 />

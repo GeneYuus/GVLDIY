@@ -56,7 +56,8 @@ export function formatAudioSec(sec: number): string {
 
 export function useLosslessAudioEngine(
   tracks: FlacRecording[],
-  initialCue?: { itemId?: string; timeSec?: number }
+  initialCue?: { itemId?: string; timeSec?: number },
+  enableStreamWarmup = false
 ): [LosslessAudioEngine, React.RefObject<HTMLAudioElement | null>] {
   const primaryAudioRef = useRef<HTMLAudioElement | null>(null);
   const isDraggingRef = useRef(false);
@@ -94,7 +95,9 @@ export function useLosslessAudioEngine(
   const [muted, setMuted] = useState(false);
   const [qualityMode, setQualityMode] = useState<'lossless' | 'aac'>('lossless');
   const [loudnessMatch, setLoudnessMatch] = useState(true);
-  const [hasActivatedSession, setHasActivatedSession] = useState(false);
+  const [hasActivatedSession, setHasActivatedSession] = useState(
+    Boolean(initialCue?.itemId)
+  );
   const [miniDismissed, setMiniDismissed] = useState(false);
 
   const setDragging = useCallback((dragging: boolean) => {
@@ -128,24 +131,24 @@ export function useLosslessAudioEngine(
     () => false
   );
 
+  const shouldAttachStream = isHydrated && (hasActivatedSession || enableStreamWarmup);
+
   const resolvedStreamSrc = useMemo(() => {
-    if (!currentTrack) return '';
+    if (!currentTrack || !shouldAttachStream) return '';
     if (activeVariant?.streamUrl) return activeVariant.streamUrl;
     if (currentTrack.flacStreamUrl) return currentTrack.flacStreamUrl;
-    if (!isHydrated) return '';
     return getPreviewWavUrl(
       currentTrack.previewRootHz || 196,
       activeVariant?.variantKind || 'primary',
       24
     );
-  }, [currentTrack, activeVariant, isHydrated]);
+  }, [currentTrack, activeVariant, shouldAttachStream]);
 
   const preloadNextSrc = useMemo(() => {
-    if (!nextTrack) return '';
+    if (!nextTrack || !isHydrated || !hasActivatedSession) return '';
     if (nextTrack.flacStreamUrl) return nextTrack.flacStreamUrl;
-    if (!isHydrated) return '';
     return getPreviewWavUrl(nextTrack.previewRootHz || 196, 'primary', 24);
-  }, [nextTrack, isHydrated]);
+  }, [nextTrack, isHydrated, hasActivatedSession]);
 
   // Apply volume + Samply Loudness Match (-14 LUFS target trim)
   useEffect(() => {
@@ -218,6 +221,10 @@ export function useLosslessAudioEngine(
     if (isPlaying) {
       el.pause();
       setIsPlaying(false);
+    } else if (!el.getAttribute('src')) {
+      setTimeout(() => {
+        void playElement();
+      }, 20);
     } else {
       void playElement();
     }

@@ -44,7 +44,7 @@ export default function DockedLosslessMiniPlayer({
           <button
             type="button"
             onClick={engine.handleTogglePlay}
-            className="w-8 h-8 rounded-[var(--r-xs)] bg-[var(--cta-bright)] text-white inline-flex items-center justify-center shrink-0 hover:brightness-105 transition-all"
+            className="w-8 h-8 rounded-[var(--r-xs)] bg-[var(--cta-bright)] text-[var(--cta-ink)] inline-flex items-center justify-center shrink-0 hover:brightness-105 transition-all"
             aria-label={
               engine.isPlaying ? 'Pause lossless stream' : 'Play lossless stream'
             }
