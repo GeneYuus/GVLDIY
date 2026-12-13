@@ -9,10 +9,7 @@ import {
   createBoundaryNavHandler,
   useAdminMemoryToken,
 } from '@/lib/dal/adminClientSession';
-import {
-  useContrastPreference,
-  useThemePalette,
-} from '@/lib/theme/useContrastPreference';
+import { useContrastPreference } from '@/lib/theme/useContrastPreference';
 
 interface ZinePageChromeProps {
   title: string;
@@ -31,7 +28,6 @@ export default function ZinePageChrome({
   children,
 }: ZinePageChromeProps) {
   const [contrast, toggleContrast] = useContrastPreference(defaultContrast);
-  const [palette, togglePalette] = useThemePalette('tea-carbon');
   const memoryToken = useAdminMemoryToken();
   const canEdit = isAdminAuthenticated || Boolean(memoryToken);
 
@@ -75,23 +71,14 @@ export default function ZinePageChrome({
           <button
             type="button"
             className="btn-mechanical whitespace-nowrap shrink-0"
-            onClick={togglePalette}
-            title="Compare Tea & Carbon prototype against previous Obsidian palette"
-          >
-            {palette === 'tea-carbon' ? '[ TEA & CARBON ]' : '[ OBSIDIAN ]'}
-          </button>
-          <button
-            type="button"
-            className="btn-mechanical whitespace-nowrap shrink-0"
             onClick={toggleContrast}
+            aria-label={
+              contrast === 'dark'
+                ? 'Switch to Tea Green Light theme'
+                : 'Switch to Carbon Dark theme'
+            }
           >
-            {palette === 'tea-carbon'
-              ? contrast === 'dark'
-                ? '[ TEA LIGHT ]'
-                : '[ CARBON DARK ]'
-              : contrast === 'dark'
-              ? '[ LIGHT MODE ]'
-              : '[ OBSIDIAN MODE ]'}
+            {contrast === 'dark' ? '[ TEA LIGHT ]' : '[ CARBON DARK ]'}
           </button>
         </div>
       </header>

@@ -70,7 +70,9 @@ const DDL_TABLES: string[] = [
   `CREATE TABLE IF NOT EXISTS site_config (
     id TINYINT UNSIGNED PRIMARY KEY DEFAULT 1,
     season_theme VARCHAR(16) NOT NULL DEFAULT 'fall',
-    default_contrast VARCHAR(16) NOT NULL DEFAULT 'light',
+    default_contrast VARCHAR(16) NOT NULL DEFAULT 'dark',
+    calendar_enabled TINYINT(1) NOT NULL DEFAULT 0,
+    auctions_enabled TINYINT(1) NOT NULL DEFAULT 0,
     archive_submission_email VARCHAR(180) NOT NULL DEFAULT 'submissions@greenvillediyarchive.org',
     calendar_submission_email VARCHAR(180) NOT NULL DEFAULT 'calendar@greenvillediyarchive.org',
     auction_submission_email VARCHAR(180) NOT NULL DEFAULT 'auctions@thebartermarket.org',
@@ -332,6 +334,18 @@ const SAFE_COLUMN_MIGRATIONS: ReadonlyArray<{
     column: 'details_json',
     alterSql: 'ALTER TABLE audit_logs ADD COLUMN details_json JSON NULL',
   },
+  {
+    table: 'site_config',
+    column: 'calendar_enabled',
+    alterSql:
+      'ALTER TABLE site_config ADD COLUMN calendar_enabled TINYINT(1) NOT NULL DEFAULT 0',
+  },
+  {
+    table: 'site_config',
+    column: 'auctions_enabled',
+    alterSql:
+      'ALTER TABLE site_config ADD COLUMN auctions_enabled TINYINT(1) NOT NULL DEFAULT 0',
+  },
 ];
 
 async function ensureSchemaInitialized(pool: Pool): Promise<void> {
@@ -584,6 +598,14 @@ function mapSiteConfigRow(
     defaultContrast: ['light', 'dark'].includes(contrast)
       ? contrast
       : 'dark',
+    calendarEnabled:
+      row.calendar_enabled === undefined || row.calendar_enabled === null
+        ? Boolean(fallback.calendarEnabled)
+        : Boolean(Number(row.calendar_enabled)),
+    auctionsEnabled:
+      row.auctions_enabled === undefined || row.auctions_enabled === null
+        ? Boolean(fallback.auctionsEnabled)
+        : Boolean(Number(row.auctions_enabled)),
     archiveSubmissionEmail: String(
       row.archive_submission_email || fallback.archiveSubmissionEmail
     ),
@@ -983,11 +1005,13 @@ export async function upsertSiteSettingsSql(
 ): Promise<AdminSiteSettings> {
   await pool.query(
     `INSERT INTO site_config
-       (id, season_theme, default_contrast, archive_submission_email, calendar_submission_email, auction_submission_email, updated_at_iso)
-     VALUES (1, ?, ?, ?, ?, ?, ?)
+       (id, season_theme, default_contrast, calendar_enabled, auctions_enabled, archive_submission_email, calendar_submission_email, auction_submission_email, updated_at_iso)
+     VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)
      ON DUPLICATE KEY UPDATE
        season_theme = VALUES(season_theme),
        default_contrast = VALUES(default_contrast),
+       calendar_enabled = VALUES(calendar_enabled),
+       auctions_enabled = VALUES(auctions_enabled),
        archive_submission_email = VALUES(archive_submission_email),
        calendar_submission_email = VALUES(calendar_submission_email),
        auction_submission_email = VALUES(auction_submission_email),
@@ -995,6 +1019,8 @@ export async function upsertSiteSettingsSql(
     [
       settings.seasonTheme,
       settings.defaultContrast,
+      settings.calendarEnabled ? 1 : 0,
+      settings.auctionsEnabled ? 1 : 0,
       settings.archiveSubmissionEmail,
       settings.calendarSubmissionEmail,
       settings.auctionSubmissionEmail,

@@ -2,6 +2,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   motion,
   useMotionTemplate,
@@ -10,7 +11,6 @@ import {
   useSpring,
 } from 'motion/react';
 import { TimelineEra } from '@/types/archive';
-import LiquidGlassStage from '@/components/fx/LiquidGlassStage';
 
 interface TactilePortholeTimelineProps {
   eras: TimelineEra[];
@@ -131,22 +131,59 @@ export default function TactilePortholeTimeline({
     [eras.length]
   );
 
-  // Support clean keyboard arrow stepping between archival eras
+  const handleSliderKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (activeIdx < eras.length - 1) {
+          glideToEraIndex(activeIdx + 1);
+        }
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (activeIdx > 0) {
+          glideToEraIndex(activeIdx - 1);
+        }
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        glideToEraIndex(0);
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        glideToEraIndex(eras.length - 1);
+      }
+    },
+    [activeIdx, eras.length, glideToEraIndex]
+  );
+
+  // Support global keyboard arrow stepping when focus is not inside inputs or the slider itself
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const targetEl = e.target as HTMLElement | null;
+      const tag = targetEl?.tagName;
+      if (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        targetEl?.getAttribute('role') === 'slider'
+      ) {
+        return;
+      }
 
-      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
         if (activeIdx < eras.length - 1) {
           e.preventDefault();
           glideToEraIndex(activeIdx + 1);
         }
-      } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
         if (activeIdx > 0) {
           e.preventDefault();
           glideToEraIndex(activeIdx - 1);
         }
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        glideToEraIndex(0);
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        glideToEraIndex(eras.length - 1);
       }
     };
 
@@ -181,6 +218,7 @@ export default function TactilePortholeTimeline({
   if (!eras.length) return null;
 
   const clampedActiveIdx = Math.min(activeIdx, eras.length - 1);
+  const activeEra = eras[clampedActiveIdx];
 
   // Smooth scroll runway with hidden scrollbars so analog trackpad/wheel/touch glides effortlessly
   const runwayHeightVh =
@@ -192,10 +230,24 @@ export default function TactilePortholeTimeline({
       style={{ minHeight: `${runwayHeightVh}vh` }}
       className="timeline-runway relative w-full"
     >
-      {/* Pure Two-Element Stage: True Circular Text-Free 3D Frosted Photo Portal + Centered Era Info Card */}
+      {/* Polite screen-reader live announcement on detent settlement */}
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        Era {clampedActiveIdx + 1} of {eras.length}: {activeEra.eraRange} —{' '}
+        {activeEra.title}
+      </div>
+
+      {/* Pure Two-Element Stage: Accessible Rotary Frosted Photo Portal + Centered Era Info Card */}
       <div className="timeline-knob-stage">
         <div
+          role="slider"
+          tabIndex={0}
+          aria-label="Archive era timeline"
+          aria-valuemin={0}
+          aria-valuemax={Math.max(0, eras.length - 1)}
+          aria-valuenow={clampedActiveIdx}
+          aria-valuetext={`${activeEra.eraRange}: ${activeEra.title}`}
           className="porthole-ring"
+          onKeyDown={handleSliderKeyDown}
           onPointerMove={handlePortalPointerMove}
           onPointerLeave={handlePortalPointerLeave}
         >
@@ -258,7 +310,52 @@ export default function TactilePortholeTimeline({
           </div>
         </div>
 
-        {/* Single Centered Era Info Card Slot: Absolute Stacking, Active-Only Opacity & Pointer Events */}
+        {/* 44x44px Liquid-Glass Era Stepper & Detent Bar */}
+        <div
+          className="timeline-controls-bar liquid-glass"
+          role="group"
+          aria-label="Timeline era controls"
+        >
+          <button
+            type="button"
+            className="timeline-step-btn"
+            disabled={clampedActiveIdx <= 0}
+            aria-label="Previous era"
+            onClick={() => glideToEraIndex(clampedActiveIdx - 1)}
+          >
+            <ChevronLeft className="w-4 h-4" />
+            <span className="hidden sm:inline">Previous</span>
+          </button>
+
+          <div className="inline-flex items-center gap-3 px-2">
+            {eras.map((era, idx) => {
+              const isCurrent = idx === clampedActiveIdx;
+              return (
+                <button
+                  key={era.id}
+                  type="button"
+                  aria-label={`Jump to ${era.eraRange}: ${era.title}`}
+                  aria-pressed={isCurrent}
+                  className={`timeline-detent-dot ${isCurrent ? 'active' : ''}`}
+                  onClick={() => glideToEraIndex(idx)}
+                />
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            className="timeline-step-btn"
+            disabled={clampedActiveIdx >= eras.length - 1}
+            aria-label="Next era"
+            onClick={() => glideToEraIndex(clampedActiveIdx + 1)}
+          >
+            <span className="hidden sm:inline">Next</span>
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Single Centered Era Info Card Slot: Absolute Stacking, Active-Only Opacity & Inert Isolation */}
         <div className="timeline-card-slot">
           {eras.map((era, idx) => {
             const isCurrent = idx === clampedActiveIdx;
@@ -272,33 +369,26 @@ export default function TactilePortholeTimeline({
               <div
                 key={era.id}
                 aria-hidden={!isCurrent}
+                inert={!isCurrent}
                 className={`timeline-card-layer ${cardStateClass}`}
               >
-                <LiquidGlassStage
-                  radius={16}
-                  bezel={16}
-                  thickness={12}
-                  specular={0.68}
-                  className="w-full"
-                >
-                  <article className="timeline-era-card">
-                    <div className="flex items-center justify-between gap-2 mb-2 pb-2 border-b border-[var(--grid-hairline)]">
-                      <time className="font-mono text-[11px] font-bold uppercase tracking-[0.05em] text-[var(--accent)] tabular-nums">
-                        {era.eraRange}
-                      </time>
-                      <span className="font-mono text-[10.5px] uppercase tracking-[0.05em] text-[var(--ink-mono)] tabular-nums">
-                        ERA {String(idx + 1).padStart(2, '0')} /{' '}
-                        {String(eras.length).padStart(2, '0')}
-                      </span>
-                    </div>
-                    <h3 className="font-display m-0 mb-2 text-lg sm:text-xl font-bold tracking-[-0.025em] text-[var(--ink-primary)] text-balance">
-                      {era.title}
-                    </h3>
-                    <p className="curatorial-prose m-0 text-[14.5px] sm:text-[15px] leading-[1.7] max-w-[65ch]">
-                      {era.summary}
-                    </p>
-                  </article>
-                </LiquidGlassStage>
+                <article className="timeline-era-card">
+                  <div className="flex items-center justify-between gap-2 mb-2 pb-2 border-b border-[var(--separator)]">
+                    <time className="font-mono text-[11px] font-bold uppercase tracking-[0.05em] text-[var(--accent)] tabular-nums">
+                      [{era.eraRange}]
+                    </time>
+                    <span className="font-mono text-[11px] uppercase tracking-[0.05em] text-[var(--text-tertiary)] tabular-nums">
+                      [ERA {String(idx + 1).padStart(2, '0')} /{' '}
+                      {String(eras.length).padStart(2, '0')}]
+                    </span>
+                  </div>
+                  <h3 className="font-display m-0 mb-2 text-lg sm:text-xl font-bold tracking-[-0.025em] text-[var(--text-primary)] text-balance">
+                    {era.title}
+                  </h3>
+                  <p className="curatorial-prose m-0 text-[14.5px] sm:text-[15px] leading-[1.7] max-w-[65ch]">
+                    {era.summary}
+                  </p>
+                </article>
               </div>
             );
           })}

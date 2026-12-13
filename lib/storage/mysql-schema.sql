@@ -15,7 +15,9 @@ CREATE TABLE IF NOT EXISTS archive_kv_snapshot (
 CREATE TABLE IF NOT EXISTS site_config (
   id TINYINT UNSIGNED PRIMARY KEY DEFAULT 1,
   season_theme VARCHAR(16) NOT NULL DEFAULT 'fall',
-  default_contrast VARCHAR(16) NOT NULL DEFAULT 'light',
+  default_contrast VARCHAR(16) NOT NULL DEFAULT 'dark',
+  calendar_enabled TINYINT(1) NOT NULL DEFAULT 0,
+  auctions_enabled TINYINT(1) NOT NULL DEFAULT 0,
   archive_submission_email VARCHAR(180) NOT NULL DEFAULT 'submissions@greenvillediyarchive.org',
   calendar_submission_email VARCHAR(180) NOT NULL DEFAULT 'calendar@greenvillediyarchive.org',
   auction_submission_email VARCHAR(180) NOT NULL DEFAULT 'auctions@thebartermarket.org',

@@ -250,7 +250,7 @@ export default function VideosFlacPanel({
   if (mode === 'flac') {
     return (
       <div className="flex flex-col gap-4">
-        <form onSubmit={handleAddFlac} className="glass-panel p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-12 items-end gap-3.5">
+        <form onSubmit={handleAddFlac} className="content-panel p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-12 items-end gap-3.5">
           <div className="sm:col-span-12 flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--glass-border)]">
             <span className="font-mono text-xs font-bold text-[var(--accent)]">Add Off-Hostinger 24-Bit FLAC Recording (Drive v3 / R2 / Samply)</span>
             <label className="typo-action typo-action-accent cursor-pointer">
@@ -294,7 +294,7 @@ export default function VideosFlacPanel({
           </div>
 
           <div className="field-group sm:col-span-8"><label htmlFor="flac-tags" className="field-label">Archive Hashtags (space-separated)</label><input id="flac-tags" type="text" value={flacTagsText} onChange={(e) => setFlacTagsText(e.target.value)} className="input-clean" /></div>
-          <div className="sm:col-span-4 flex"><button type="submit" className="btn-arch btn-cta-bright w-full py-2">+ Publish FLAC Track</button></div>
+          <div className="sm:col-span-4 flex"><button type="submit" className="btn-arch btn-cta-bright w-full py-2">Publish FLAC track</button></div>
         </form>
 
         <div className="table-wrap">
@@ -315,7 +315,7 @@ export default function VideosFlacPanel({
                     </td>
                     <td>
                       <div className="inline-flex flex-wrap items-center gap-2.5">
-                        <button type="button" onClick={() => (editingFlacId === t.id ? setEditingFlacId(null) : startEditFlac(t))} className="btn-arch !py-1 !px-2.5 !text-[11px] font-mono">[ EDIT ]</button>
+                        <button type="button" onClick={() => (editingFlacId === t.id ? setEditingFlacId(null) : startEditFlac(t))} className="btn-arch hit-target-compact !py-1.5 !px-3 !text-xs font-mono">Edit</button>
                         <button type="button" onClick={() => handleDeleteFlac(t.id)} className="typo-action typo-action-danger"><Trash2 className="w-3.5 h-3.5" /><span>Remove</span></button>
                       </div>
                     </td>
@@ -323,7 +323,7 @@ export default function VideosFlacPanel({
                   {editingFlacId === t.id && editFlac && (
                     <tr>
                       <td colSpan={4} className="!p-3 bg-[var(--bg-ground)]/50">
-                        <form onSubmit={handleSaveFlacEdit} className="glass-panel p-5 grid grid-cols-1 sm:grid-cols-12 items-end gap-3">
+                        <form onSubmit={handleSaveFlacEdit} className="admin-edit-drawer p-5 grid grid-cols-1 sm:grid-cols-12 items-end gap-3">
                           <div className="sm:col-span-12 flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--glass-border)]">
                             <span className="font-mono text-xs font-bold text-[var(--accent)]">Editing FLAC · {t.id}</span>
                             <label className="typo-action typo-action-accent cursor-pointer">
@@ -358,8 +358,8 @@ export default function VideosFlacPanel({
                           </div>
                           <div className="field-group sm:col-span-7"><label className="field-label">Hashtags</label><input type="text" value={editFlac.tagsText} onChange={(e) => setEditFlac({ ...editFlac, tagsText: e.target.value })} className="input-clean" /></div>
                           <div className="sm:col-span-5 flex items-center justify-end gap-2">
-                            <button type="button" onClick={() => { setEditingFlacId(null); setEditFlac(null); }} className="btn-arch py-2 px-3.5">CANCEL</button>
-                            <button type="submit" className="btn-arch btn-cta-bright py-2 px-4">SAVE CHANGES</button>
+                            <button type="button" onClick={() => { setEditingFlacId(null); setEditFlac(null); }} className="btn-arch py-2 px-3.5">Cancel</button>
+                            <button type="submit" className="btn-arch btn-cta-bright py-2 px-4">Save changes</button>
                           </div>
                         </form>
                       </td>
@@ -376,7 +376,7 @@ export default function VideosFlacPanel({
 
   return (
     <div className="flex flex-col gap-4">
-      <form onSubmit={handleAddVideo} className="glass-panel p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-12 items-end gap-3.5">
+      <form onSubmit={handleAddVideo} className="content-panel p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-12 items-end gap-3.5">
         <div className="sm:col-span-12 font-mono text-xs font-bold text-[var(--accent)] pb-1 border-b border-[var(--glass-border)]">
           Publish Unlisted YouTube Tape &amp; Chapter Timestamps
         </div>
@@ -389,7 +389,7 @@ export default function VideosFlacPanel({
         <div className="field-group sm:col-span-8"><label htmlFor="vid-poster-url" className="field-label">Poster File ID or URL (Optional)</label><input id="vid-poster-url" type="text" value={vidPosterUrl} onChange={(e) => setVidPosterUrl(e.target.value)} className="input-clean" /></div>
         <div className="field-group sm:col-span-12"><label htmlFor="vid-timestamps" className="field-label">Chapter Timestamps (One MM:SS Label per Line)</label><textarea id="vid-timestamps" rows={3} value={vidTimestampsText} onChange={(e) => setVidTimestampsText(e.target.value)} className="auto-textarea font-mono" /></div>
         <div className="field-group sm:col-span-8"><label htmlFor="vid-tags" className="field-label">Archive Hashtags (space-separated)</label><input id="vid-tags" type="text" value={vidTagsText} onChange={(e) => setVidTagsText(e.target.value)} className="input-clean" /></div>
-        <div className="sm:col-span-4 flex"><button type="submit" className="btn-arch btn-cta-bright w-full py-2">+ Publish Video Tape</button></div>
+        <div className="sm:col-span-4 flex"><button type="submit" className="btn-arch btn-cta-bright w-full py-2">Publish video tape</button></div>
       </form>
 
       <div className="table-wrap">
@@ -406,7 +406,7 @@ export default function VideosFlacPanel({
                   <td className="font-mono text-xs tabular-nums">{v.timestamps.length} clips</td>
                   <td>
                     <div className="inline-flex flex-wrap items-center gap-2.5">
-                      <button type="button" onClick={() => (editingVideoId === v.id ? setEditingVideoId(null) : startEditVideo(v))} className="btn-arch !py-1 !px-2.5 !text-[11px] font-mono">[ EDIT ]</button>
+                      <button type="button" onClick={() => (editingVideoId === v.id ? setEditingVideoId(null) : startEditVideo(v))} className="btn-arch hit-target-compact !py-1.5 !px-3 !text-xs font-mono">Edit</button>
                       <button type="button" onClick={() => handleDeleteVideo(v.id)} className="typo-action typo-action-danger"><Trash2 className="w-3.5 h-3.5" /><span>Remove</span></button>
                     </div>
                   </td>
@@ -414,7 +414,7 @@ export default function VideosFlacPanel({
                 {editingVideoId === v.id && editVideo && (
                   <tr>
                     <td colSpan={4} className="!p-3 bg-[var(--bg-ground)]/50">
-                      <form onSubmit={handleSaveVideoEdit} className="glass-panel p-5 grid grid-cols-1 sm:grid-cols-12 items-end gap-3">
+                      <form onSubmit={handleSaveVideoEdit} className="admin-edit-drawer p-5 grid grid-cols-1 sm:grid-cols-12 items-end gap-3">
                         <div className="sm:col-span-12 font-mono text-xs font-bold text-[var(--accent)] pb-1 border-b border-[var(--glass-border)]">Editing Video Tape · {v.id}</div>
                         <div className="field-group sm:col-span-6"><label className="field-label">Tape Title</label><input type="text" required value={editVideo.title} onChange={(e) => setEditVideo({ ...editVideo, title: e.target.value })} className="input-clean" /></div>
                         <div className="field-group sm:col-span-3"><label className="field-label">YouTube ID or URL</label><input type="text" required value={editVideo.youtubeIdOrUrl} onChange={(e) => setEditVideo({ ...editVideo, youtubeIdOrUrl: e.target.value })} className="input-clean font-mono" /></div>
@@ -432,17 +432,17 @@ export default function VideosFlacPanel({
                               <div className="field-group col-span-3 sm:col-span-2"><label className="field-label">MM:SS</label><input type="text" value={ts.time} onChange={(e) => setEditVideo({ ...editVideo, timestamps: editVideo.timestamps.map((item, i) => (i === idx ? { ...item, time: e.target.value } : item)) })} className="input-clean py-1 font-mono text-xs tabular-nums" /></div>
                               <div className="field-group col-span-6 sm:col-span-7"><label className="field-label">Chapter Label</label><input type="text" value={ts.label} onChange={(e) => setEditVideo({ ...editVideo, timestamps: editVideo.timestamps.map((item, i) => (i === idx ? { ...item, label: e.target.value } : item)) })} className="input-clean py-1 text-xs" /></div>
                               <div className="col-span-3 flex items-center justify-end gap-1.5 pb-0.5">
-                                <button type="button" disabled={idx === 0} onClick={() => moveTimestamp(idx, -1)} className="btn-arch !py-1 !px-2 !text-[10px]" title="Move chapter up"><ArrowUp className="w-3 h-3" /></button>
-                                <button type="button" disabled={idx === editVideo.timestamps.length - 1} onClick={() => moveTimestamp(idx, 1)} className="btn-arch !py-1 !px-2 !text-[10px]" title="Move chapter down"><ArrowDown className="w-3 h-3" /></button>
-                                <button type="button" onClick={() => setEditVideo({ ...editVideo, timestamps: editVideo.timestamps.filter((_, i) => i !== idx) })} className="typo-action typo-action-danger"><Trash2 className="w-3.5 h-3.5" /></button>
+                                <button type="button" disabled={idx === 0} onClick={() => moveTimestamp(idx, -1)} className="btn-arch hit-target-compact !py-1.5 !px-2.5 !text-xs" title="Move chapter up" aria-label="Move chapter up"><ArrowUp className="w-3.5 h-3.5" /></button>
+                                <button type="button" disabled={idx === editVideo.timestamps.length - 1} onClick={() => moveTimestamp(idx, 1)} className="btn-arch hit-target-compact !py-1.5 !px-2.5 !text-xs" title="Move chapter down" aria-label="Move chapter down"><ArrowDown className="w-3.5 h-3.5" /></button>
+                                <button type="button" onClick={() => setEditVideo({ ...editVideo, timestamps: editVideo.timestamps.filter((_, i) => i !== idx) })} className="typo-action typo-action-danger" aria-label="Remove chapter"><Trash2 className="w-3.5 h-3.5" /></button>
                               </div>
                             </div>
                           ))}
                         </div>
                         <div className="field-group sm:col-span-7"><label className="field-label">Hashtags</label><input type="text" value={editVideo.tagsText} onChange={(e) => setEditVideo({ ...editVideo, tagsText: e.target.value })} className="input-clean" /></div>
                         <div className="sm:col-span-5 flex items-center justify-end gap-2">
-                          <button type="button" onClick={() => { setEditingVideoId(null); setEditVideo(null); }} className="btn-arch py-2 px-3.5">CANCEL</button>
-                          <button type="submit" className="btn-arch btn-cta-bright py-2 px-4">SAVE CHANGES</button>
+                          <button type="button" onClick={() => { setEditingVideoId(null); setEditVideo(null); }} className="btn-arch py-2 px-3.5">Cancel</button>
+                          <button type="submit" className="btn-arch btn-cta-bright py-2 px-4">Save changes</button>
                         </div>
                       </form>
                     </td>

@@ -7,6 +7,7 @@
     "build": "rm -rf .next tsconfig.tsbuildinfo && NODE_OPTIONS=--max-old-space-size=1152 next build && tsc --noEmit && if [ -d .next/standalone ]; then cp -r public .next/standalone/public && mkdir -p .next/standalone/.next && cp -r .next/static .next/standalone/.next/static; fi",
     "start": "if [ -f .next/standalone/server.js ]; then [ -d .next/standalone/public ] || cp -r public .next/standalone/public; mkdir -p .next/standalone/.next; [ -d .next/standalone/.next/static ] || cp -r .next/static .next/standalone/.next/static; NODE_OPTIONS=--max-old-space-size=512 HOSTNAME=0.0.0.0 PORT=${PORT:-3000} node .next/standalone/server.js; else NODE_OPTIONS=--max-old-space-size=512 next start -p ${PORT:-3000}; fi",
     "lint": "NODE_OPTIONS=--max-old-space-size=512 eslint .",
+    "brand:export-icons": "node scripts/export-brand-icons.mjs",
     "clean": "next clean"
   },
   "dependencies": {

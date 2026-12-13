@@ -310,7 +310,7 @@ export default function PhotosArtistsPanel({
   if (mode === 'photos') {
     return (
       <div className="flex flex-col gap-4">
-        <form onSubmit={handleAddPhoto} className="glass-panel p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-12 items-end gap-3.5">
+        <form onSubmit={handleAddPhoto} className="content-panel p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-12 items-end gap-3.5">
           <div className="sm:col-span-12 flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--glass-border)]">
             <span className="font-mono text-xs font-bold text-[var(--accent)]">Add 35mm Archival Photo Plate (Google Drive / R2)</span>
             <label className="typo-action typo-action-accent cursor-pointer">
@@ -332,7 +332,7 @@ export default function PhotosArtistsPanel({
             </div>
           )}
           <div className="field-group sm:col-span-8"><label htmlFor="pho-tags" className="field-label">Archive Hashtags (space-separated)</label><input id="pho-tags" type="text" value={phoTagsText} onChange={(e) => setPhoTagsText(e.target.value)} className="input-clean" /></div>
-          <div className="sm:col-span-4 flex"><button type="submit" className="btn-arch btn-cta-bright w-full py-2">+ Add Photo Plate</button></div>
+          <div className="sm:col-span-4 flex"><button type="submit" className="btn-arch btn-cta-bright w-full py-2">Add photo plate</button></div>
         </form>
 
         <div className="table-wrap">
@@ -349,7 +349,7 @@ export default function PhotosArtistsPanel({
                     <td className="font-mono text-xs tabular-nums">{p.year}</td>
                     <td>
                       <div className="inline-flex flex-wrap items-center gap-2.5">
-                        <button type="button" onClick={() => (editingPhotoId === p.id ? setEditingPhotoId(null) : startEditPhoto(p))} className="btn-arch !py-1 !px-2.5 !text-[11px] font-mono">[ EDIT ]</button>
+                        <button type="button" onClick={() => (editingPhotoId === p.id ? setEditingPhotoId(null) : startEditPhoto(p))} className="btn-arch hit-target-compact !py-1.5 !px-3 !text-xs font-mono">Edit</button>
                         <button type="button" onClick={() => handleDeletePhoto(p.id)} className="typo-action typo-action-danger"><Trash2 className="w-3.5 h-3.5" /><span>Remove</span></button>
                       </div>
                     </td>
@@ -357,7 +357,7 @@ export default function PhotosArtistsPanel({
                   {editingPhotoId === p.id && editPhoto && (
                     <tr>
                       <td colSpan={4} className="!p-3 bg-[var(--bg-ground)]/50">
-                        <form onSubmit={handleSavePhotoEdit} className="glass-panel p-5 grid grid-cols-1 sm:grid-cols-12 items-end gap-3">
+                        <form onSubmit={handleSavePhotoEdit} className="admin-edit-drawer p-5 grid grid-cols-1 sm:grid-cols-12 items-end gap-3">
                           <div className="sm:col-span-12 flex items-center justify-between pb-1 border-b border-[var(--glass-border)]">
                             <span className="font-mono text-xs font-bold text-[var(--accent)]">Editing Photo Plate · {p.id}</span>
                             <label className="typo-action typo-action-accent cursor-pointer"><Upload className="w-3.5 h-3.5" /><span>Inspect Scan</span><input type="file" accept="image/*" onChange={(e) => handleInspectLocalPhoto(e, true)} className="hidden" /></label>
@@ -371,8 +371,8 @@ export default function PhotosArtistsPanel({
                           <div className="field-group sm:col-span-4"><label className="field-label">Dimensions Label</label><input type="text" value={editPhoto.dimensionsLabel} onChange={(e) => setEditPhoto({ ...editPhoto, dimensionsLabel: e.target.value })} className="input-clean font-mono text-xs" /></div>
                           <div className="field-group sm:col-span-7"><label className="field-label">Hashtags</label><input type="text" value={editPhoto.tagsText} onChange={(e) => setEditPhoto({ ...editPhoto, tagsText: e.target.value })} className="input-clean" /></div>
                           <div className="sm:col-span-5 flex items-center justify-end gap-2">
-                            <button type="button" onClick={() => { setEditingPhotoId(null); setEditPhoto(null); }} className="btn-arch py-2 px-3.5">CANCEL</button>
-                            <button type="submit" className="btn-arch btn-cta-bright py-2 px-4">SAVE CHANGES</button>
+                            <button type="button" onClick={() => { setEditingPhotoId(null); setEditPhoto(null); }} className="btn-arch py-2 px-3.5">Cancel</button>
+                            <button type="submit" className="btn-arch btn-cta-bright py-2 px-4">Save changes</button>
                           </div>
                         </form>
                       </td>
@@ -390,7 +390,7 @@ export default function PhotosArtistsPanel({
   if (mode === 'artists') {
     return (
       <div className="flex flex-col gap-4">
-        <form onSubmit={handleAddArtist} className="glass-panel p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-12 items-end gap-3.5">
+        <form onSubmit={handleAddArtist} className="content-panel p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-12 items-end gap-3.5">
           <div className="sm:col-span-12 font-mono text-xs font-bold text-[var(--accent)] pb-1 border-b border-[var(--glass-border)]">Add Band, Musician, Filmmaker, or Collective</div>
           <div className="field-group sm:col-span-4"><label htmlFor="art-name" className="field-label">Artist or Band Name</label><input id="art-name" type="text" required value={artName} onChange={(e) => setArtName(e.target.value)} className="input-clean" /></div>
           <div className="field-group sm:col-span-2"><label htmlFor="art-role" className="field-label">Role</label><select id="art-role" value={artRole} onChange={(e) => setArtRole(e.target.value as SceneArtist['role'])} className="input-clean"><option value="Band">Band</option><option value="Musician">Musician</option><option value="Photographer">Photographer</option><option value="Videographer">Videographer</option><option value="Collective">Collective</option></select></div>
@@ -398,7 +398,7 @@ export default function PhotosArtistsPanel({
           <div className="field-group sm:col-span-3"><label htmlFor="art-area" className="field-label">City / Area</label><input id="art-area" type="text" required value={artArea} onChange={(e) => setArtArea(e.target.value)} className="input-clean" /></div>
           <div className="field-group sm:col-span-6"><label htmlFor="art-tags" className="field-label">Archive Hashtags (space-separated)</label><input id="art-tags" type="text" value={artTagsText} onChange={(e) => setArtTagsText(e.target.value)} className="input-clean" /></div>
           <div className="field-group sm:col-span-3"><label htmlFor="art-status" className="field-label">Activity Status</label><select id="art-status" value={artActive ? 'active' : 'inactive'} onChange={(e) => setArtActive(e.target.value === 'active')} className="input-clean"><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
-          <div className="sm:col-span-3 flex"><button type="submit" className="btn-arch btn-cta-bright w-full py-2">+ Add Entry</button></div>
+          <div className="sm:col-span-3 flex"><button type="submit" className="btn-arch btn-cta-bright w-full py-2">Add entry</button></div>
         </form>
 
         <div className="table-wrap">
@@ -418,7 +418,7 @@ export default function PhotosArtistsPanel({
                     <td className="font-mono text-xs">{a.area}</td>
                     <td>
                       <div className="inline-flex flex-wrap items-center gap-2.5">
-                        <button type="button" onClick={() => (editingArtistId === a.id ? setEditingArtistId(null) : startEditArtist(a))} className="btn-arch !py-1 !px-2.5 !text-[11px] font-mono">[ EDIT ]</button>
+                        <button type="button" onClick={() => (editingArtistId === a.id ? setEditingArtistId(null) : startEditArtist(a))} className="btn-arch hit-target-compact !py-1.5 !px-3 !text-xs font-mono">Edit</button>
                         <button type="button" onClick={() => handleDeleteArtist(a.id)} className="typo-action typo-action-danger"><Trash2 className="w-3.5 h-3.5" /><span>Remove</span></button>
                       </div>
                     </td>
@@ -426,7 +426,7 @@ export default function PhotosArtistsPanel({
                   {editingArtistId === a.id && editArtist && (
                     <tr>
                       <td colSpan={5} className="!p-3 bg-[var(--bg-ground)]/50">
-                        <form onSubmit={handleSaveArtistEdit} className="glass-panel p-5 grid grid-cols-1 sm:grid-cols-12 items-end gap-3">
+                        <form onSubmit={handleSaveArtistEdit} className="admin-edit-drawer p-5 grid grid-cols-1 sm:grid-cols-12 items-end gap-3">
                           <div className="sm:col-span-12 font-mono text-xs font-bold text-[var(--accent)] pb-1 border-b border-[var(--glass-border)]">Editing Scene Artist · {a.id}</div>
                           <div className="field-group sm:col-span-4"><label className="field-label">Artist or Band Name</label><input type="text" required value={editArtist.name} onChange={(e) => setEditArtist({ ...editArtist, name: e.target.value })} className="input-clean" /></div>
                           <div className="field-group sm:col-span-2"><label className="field-label">Role</label><select value={editArtist.role} onChange={(e) => setEditArtist({ ...editArtist, role: e.target.value as SceneArtist['role'] })} className="input-clean"><option value="Band">Band</option><option value="Musician">Musician</option><option value="Photographer">Photographer</option><option value="Videographer">Videographer</option><option value="Collective">Collective</option></select></div>
@@ -435,8 +435,8 @@ export default function PhotosArtistsPanel({
                           <div className="field-group sm:col-span-5"><label className="field-label">Hashtags</label><input type="text" value={editArtist.tagsText} onChange={(e) => setEditArtist({ ...editArtist, tagsText: e.target.value })} className="input-clean" /></div>
                           <div className="field-group sm:col-span-2"><label className="field-label">Status</label><select value={editArtist.active ? 'active' : 'inactive'} onChange={(e) => setEditArtist({ ...editArtist, active: e.target.value === 'active' })} className="input-clean"><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
                           <div className="sm:col-span-5 flex items-center justify-end gap-2">
-                            <button type="button" onClick={() => { setEditingArtistId(null); setEditArtist(null); }} className="btn-arch py-2 px-3.5">CANCEL</button>
-                            <button type="submit" className="btn-arch btn-cta-bright py-2 px-4">SAVE CHANGES</button>
+                            <button type="button" onClick={() => { setEditingArtistId(null); setEditArtist(null); }} className="btn-arch py-2 px-3.5">Cancel</button>
+                            <button type="submit" className="btn-arch btn-cta-bright py-2 px-4">Save changes</button>
                           </div>
                         </form>
                       </td>
@@ -476,7 +476,7 @@ export default function PhotosArtistsPanel({
                   <td>{c.text}</td>
                   <td className="font-mono text-xs tabular-nums">{c.votes}</td>
                   <td>
-                    <button type="button" onClick={() => handleDeleteComment(c.targetItemId, c.id)} className="btn-arch !py-1 !px-2.5 !text-[11px] font-mono text-[var(--cta-bright)]">[ DELETE ]</button>
+                    <button type="button" onClick={() => handleDeleteComment(c.targetItemId, c.id)} className="btn-arch hit-target-compact !py-1.5 !px-3 !text-xs font-mono text-[var(--cta-bright)]">Delete</button>
                   </td>
                 </tr>
               ))}
@@ -506,7 +506,7 @@ export default function PhotosArtistsPanel({
                   <td className="font-mono text-xs font-bold">@{m.who}</td>
                   <td>{m.msg}</td>
                   <td>
-                    <button type="button" onClick={() => handleDeleteChatMessage(m.id)} className="btn-arch !py-1 !px-2.5 !text-[11px] font-mono text-[var(--cta-bright)]">[ DELETE ]</button>
+                    <button type="button" onClick={() => handleDeleteChatMessage(m.id)} className="btn-arch hit-target-compact !py-1.5 !px-3 !text-xs font-mono text-[var(--cta-bright)]">Delete</button>
                   </td>
                 </tr>
               ))}

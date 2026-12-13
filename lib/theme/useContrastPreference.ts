@@ -152,6 +152,7 @@ export function useContrastPreference(
   );
 
   useEffect(() => {
+    document.documentElement.setAttribute('data-palette', 'tea-carbon');
     if (contrast === 'dark') {
       document.documentElement.setAttribute('data-contrast', 'dark');
       document.documentElement.setAttribute('data-theme', 'dark');

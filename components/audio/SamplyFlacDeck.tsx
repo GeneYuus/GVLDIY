@@ -22,7 +22,6 @@ import {
   formatAudioSec,
   LosslessAudioEngine,
 } from '@/components/audio/useLosslessAudioEngine';
-import LiquidGlassStage from '@/components/fx/LiquidGlassStage';
 
 interface SamplyFlacDeckProps {
   engine: LosslessAudioEngine;
@@ -55,6 +54,7 @@ interface SamplyFlacDeckProps {
     key: string;
   }) => void;
   copiedLinkKey?: string | null;
+  sectionKicker?: string;
 }
 
 export default function SamplyFlacDeck({
@@ -69,6 +69,7 @@ export default function SamplyFlacDeck({
   onReplyComment,
   onCopyShareLink,
   copiedLinkKey,
+  sectionKicker,
 }: SamplyFlacDeckProps) {
   const {
     currentTrack,
@@ -164,31 +165,29 @@ export default function SamplyFlacDeck({
 
   return (
     <div className="w-full min-w-0 max-w-full">
-      <div className="sec-head">
-        <div>
-          <div className="sec-kicker">02 / 08 · 24-Bit / 48kHz Master Tapes</div>
-          <h2 className="sec-title">Lossless Audio</h2>
+      <div className="adaptive-row-wrap">
+        <div className="sec-head adaptive-row">
+          <div>
+            <div className="sec-kicker">
+              {sectionKicker || '02 / 08 · 24-Bit / 48kHz Master Tapes'}
+            </div>
+            <h2 className="sec-title">Lossless Audio</h2>
+          </div>
+          <a
+            href={`mailto:${submissionEmail}?subject=Upstate%20DIY%20Show%20Audio%20Submission`}
+            className="typo-action typo-action-accent"
+          >
+            <span>Send recording</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </a>
         </div>
-        <a
-          href={`mailto:${submissionEmail}?subject=Upstate%20DIY%20Show%20Audio%20Submission`}
-          className="typo-action typo-action-accent"
-        >
-          <span>+ Send Recording</span>
-          <ArrowUpRight className="w-3.5 h-3.5" />
-        </a>
       </div>
 
-      {/* ==================== OPTICAL LIQUID 3D LOSSLESS FLAC HERO DECK ==================== */}
-      <LiquidGlassStage
-        radius={12}
-        bezel={18}
-        thickness={14}
-        specular={0.74}
-        className="mb-6 w-full min-w-0 max-w-full"
-        contentClassName="samply-deck !mb-0"
-      >
-        {/* Top Album-Centric Header — Stacks cleanly on narrow mobile viewports */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-4 w-full min-w-0">
+      {/* ==================== OPAQUE EDITORIAL LOSSLESS FLAC HERO DECK ==================== */}
+      <section className="content-panel samply-deck mb-6 w-full min-w-0 max-w-full">
+        {/* Top Album-Centric Header — Stacks cleanly on narrow containers */}
+        <div className="adaptive-row-wrap mb-4 w-full min-w-0">
+          <div className="adaptive-row gap-3 sm:gap-4 w-full min-w-0">
           <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
             <div className="samply-art-frame w-14 h-14 sm:w-20 sm:h-20">
               {currentTrack.artworkUrl ? (
@@ -267,13 +266,13 @@ export default function SamplyFlacDeck({
                       key: `audio:${currentTrack.id}`,
                     })
                   }
-                  className={`btn-arch !py-1 !px-2.5 !text-[10.5px] font-mono tabular-nums whitespace-nowrap ${
+                  className={`btn-arch hit-target-compact !py-1.5 !px-3 !text-xs font-mono tabular-nums whitespace-nowrap ${
                     copiedLinkKey === `audio:${currentTrack.id}` ? 'active' : ''
                   }`}
                 >
                   {copiedLinkKey === `audio:${currentTrack.id}`
-                    ? '[ COPIED ]'
-                    : '[ COPY LINK ]'}
+                    ? 'Copied'
+                    : 'Copy link'}
                 </button>
               )}
 
@@ -294,8 +293,8 @@ export default function SamplyFlacDeck({
 
               {optionsOpen && (
                 <div className="glass-popover absolute right-0 top-full mt-2 w-[min(240px,calc(100vw-36px))] p-3 z-30 flex flex-col gap-2 text-xs">
-                  <div className="font-mono text-[10px] uppercase tracking-wider text-[var(--mute)] px-1">
-                    Playback Quality
+                  <div className="font-mono text-[11px] font-medium text-[var(--mute)] px-1">
+                    Playback quality
                   </div>
                   <button
                     type="button"
@@ -323,9 +322,9 @@ export default function SamplyFlacDeck({
                   <button
                     type="button"
                     onClick={() => setLoudnessMatch((m) => !m)}
-                    className="flex items-center justify-between px-2 py-1.5 rounded-[var(--r-xs)] hover:bg-[var(--glass-pill)] text-left"
+                    className="flex items-center justify-between px-2 py-2 min-h-[44px] rounded-[var(--r-xs)] hover:bg-[var(--glass-pill)] text-left"
                   >
-                    <span>Loudness Match (-14 LUFS)</span>
+                    <span>Loudness match (-14 LUFS)</span>
                     {loudnessMatch && (
                       <Check className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
                     )}
@@ -340,9 +339,9 @@ export default function SamplyFlacDeck({
                           setShowSamplyIframe((s) => !s);
                           setOptionsOpen(false);
                         }}
-                        className="flex items-center justify-between px-2 py-1.5 rounded-[var(--r-xs)] hover:bg-[var(--glass-pill)] text-left"
+                        className="flex items-center justify-between px-2 py-2 min-h-[44px] rounded-[var(--r-xs)] hover:bg-[var(--glass-pill)] text-left"
                       >
-                        <span>External Samply Embed</span>
+                        <span>External Samply embed</span>
                         {showSamplyIframe && (
                           <Check className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />
                         )}
@@ -353,6 +352,7 @@ export default function SamplyFlacDeck({
               )}
               </div>
             </div>
+          </div>
           </div>
         </div>
 
@@ -533,7 +533,7 @@ export default function SamplyFlacDeck({
                 )}
               </button>
               <div className="flex flex-col gap-0.5">
-                <label htmlFor="flac-deck-volume" className="field-label !text-[9.5px]">
+                <label htmlFor="flac-deck-volume" className="field-label !text-[11px]">
                   Level
                 </label>
                 <input
@@ -590,13 +590,13 @@ export default function SamplyFlacDeck({
               <div className="field-group sm:col-span-6">
                 <div className="flex items-center justify-between gap-2">
                   <label htmlFor="flac-note-body" className="field-label">
-                    Mix or Tape Note
+                    Mix or tape note
                   </label>
                   <button
                     type="button"
                     aria-pressed={pinAtPlayhead}
                     onClick={() => setPinAtPlayhead((p) => !p)}
-                    className={`typo-action !py-0 !text-[10.5px] tabular-nums ${
+                    className={`typo-action !py-0 !text-[11px] tabular-nums ${
                       pinAtPlayhead ? 'active' : ''
                     }`}
                     title="Anchor note as a wafer pin at current timestamp"
@@ -625,7 +625,7 @@ export default function SamplyFlacDeck({
                   type="submit"
                   className="btn-arch btn-cta-bright w-full py-2"
                 >
-                  Post Note
+                  Post note
                 </button>
               </div>
             </form>
@@ -761,7 +761,7 @@ export default function SamplyFlacDeck({
             ))}
           </div>
         )}
-      </LiquidGlassStage>
+      </section>
 
       {searchSlot && <div className="mt-5 w-full min-w-0">{searchSlot}</div>}
 

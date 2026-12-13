@@ -293,6 +293,8 @@ const INITIAL_SEED: ArchiveDataset = {
   siteSettings: {
     seasonTheme: 'fall',
     defaultContrast: 'dark',
+    calendarEnabled: false,
+    auctionsEnabled: false,
     archiveSubmissionEmail: 'submissions@greenvillediyarchive.org',
     calendarSubmissionEmail: 'calendar@greenvillediyarchive.org',
     auctionSubmissionEmail: 'auctions@thebartermarket.org',
@@ -564,8 +566,8 @@ const INITIAL_SEED: ArchiveDataset = {
       venue: 'West End Pop-Up',
       doorsInfo: '8:00 PM · Free Trade',
       flyerStyle: 'riso-zine',
-      flyerHeadlineNote: 'BRING MASTER WAVS & STAPLED ZINES',
-      tags: ['zine', 'cassette', 'greenville'],
+      flyerHeadlineNote: 'BRING MASTER WAVS & STAPLED ZINES · BARTER ART MARKET POP-UP',
+      tags: ['bam', 'barter', 'zine', 'cassette', 'greenville'],
     },
     {
       id: 'CAL-04',
@@ -972,6 +974,48 @@ const INITIAL_SEED: ArchiveDataset = {
       prerequisite:
         'Active across all public archive stages, cards, and managed Hostinger runtime scripts.',
       createdAtIso: '2026-11-22T15:08:00Z',
+    },
+    {
+      id: 'IT-10',
+      passPhase: 'Pass 12',
+      title:
+        'Modular v7 Barter Art Market Animated Brand Registry, Static Icon Exporter & Tea & Carbon Dark/Light Finalization',
+      area: 'UI & Media',
+      priority: 'P0',
+      status: 'Completed',
+      rationale:
+        'Shipped in Pass 12: wired the 124-stroke Sticky-Note Fidelity BAM animated skull mark (BrandInkFilterDefs #pen-ink-grit mounted once in root layout, WAAPI draw-in + prefers-reduced-motion fade, BrandHeaderButton plain-text GVL / animated BAM masthead switching, BamHeroMark IntersectionObserver Auctions hero, Tea & Carbon BAM calendar flyer strips, static public/brand/ SVG icon export script) and retired legacy Obsidian safety-orange theme toggles in favor of Tea & Carbon Dark/Light.',
+      prerequisite:
+        'Active across public archive masthead, Auctions hero, BAM-tagged calendar flyers, /admin Auctions panel, and npm run brand:export-icons.',
+      createdAtIso: '2026-12-02T20:45:00Z',
+    },
+    {
+      id: 'IT-11',
+      passPhase: 'Pass 13',
+      title:
+        '2-Layer Liquid Glass Separation, Concentric Editorial Cards & Fluid 1680px / Mobile Capsule Layouts',
+      area: 'UI & Media',
+      priority: 'P0',
+      status: 'Completed',
+      rationale:
+        'Shipped in Pass 13: separated all archive content cards (video stage, FLAC deck, photo plates, artist cards, calendar grid, stacked timeline era cards, and static admin tables/forms) onto opaque Tea & Carbon elevation tiers (--bg-page -> --bg-card -> --bg-elevated) with sharper 12px/6px concentric corners and 0.5px hairlines; reserved .liquid-glass with asymmetric 1px specular rims and reduced-transparency/@supports fallbacks strictly for floating chrome, rotary porthole lens bezel, inline admin edit drawers, and mobile bottom capsule tab bar; added non-interactive scroll-edge feather masks, fluid 1680px desktop/admin containers, and collapsible tablet sidebar rail.',
+      prerequisite:
+        'Active across /, /admin, calendar, timeline, audio, and all responsive breakpoints (375px–1920px).',
+      createdAtIso: '2026-12-02T21:15:00Z',
+    },
+    {
+      id: 'IT-12',
+      passPhase: 'Pass 14',
+      title:
+        '44px Touch Ergonomics, @container Row Reflow, Rotary Timeline ARIA/Inert Hardening & Admin Calendar/Auctions Visibility Toggles',
+      area: 'UI & Media',
+      priority: 'P0',
+      status: 'Completed',
+      rationale:
+        'Shipped in Pass 14: enforced >=44×44px hit bounds (including ::after hit aprons on compact buttons), sentence-case interactive chrome, @container (max-width: 420px) HStack->VStack row reflow, press-state scale feedback (0.95/0.97/0.98) with zero scale(0) entrances, opacity-only breathing status dots, tucked-recess disclosure drawers with 180deg chevron rotation, accessible calendar day buttons, ARIA slider + inert off-detent cards + live announcements on TactilePortholeTimeline, and independent Admin visibility switches for Calendar and Auctions (both hidden publicly by default, editable in Admin, with Photos taking the mobile Calendar slot while hidden).',
+      prerequisite:
+        'Active across /, /admin Theme & Config, MySQL site_config columns (calendar_enabled, auctions_enabled), and mobile/desktop navigation.',
+      createdAtIso: '2026-12-03T08:30:00Z',
     },
     {
       id: 'IT-06',

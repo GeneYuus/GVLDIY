@@ -387,6 +387,12 @@ export async function POST(req: NextRequest) {
       if (allowedContrasts.includes(body.defaultContrast)) {
         patch.defaultContrast = body.defaultContrast;
       }
+      if (typeof body.calendarEnabled === 'boolean') {
+        patch.calendarEnabled = body.calendarEnabled;
+      }
+      if (typeof body.auctionsEnabled === 'boolean') {
+        patch.auctionsEnabled = body.auctionsEnabled;
+      }
       if (typeof body.archiveSubmissionEmail === 'string') {
         patch.archiveSubmissionEmail = body.archiveSubmissionEmail.trim();
       }

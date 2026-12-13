@@ -177,6 +177,8 @@ export interface SubscriberCsvRow {
 export interface AdminSiteSettings {
   seasonTheme: SeasonTheme;
   defaultContrast: ContrastMode;
+  calendarEnabled: boolean;
+  auctionsEnabled: boolean;
   archiveSubmissionEmail: string;
   calendarSubmissionEmail: string;
   auctionSubmissionEmail: string;
@@ -239,6 +241,8 @@ export interface FutureTaskLedgerItem {
     | 'Pass 10'
     | 'Pass 11'
     | 'Pass 12'
+    | 'Pass 13'
+    | 'Pass 14'
     | 'Hostinger'
     | 'Storage / CDN';
   title: string;

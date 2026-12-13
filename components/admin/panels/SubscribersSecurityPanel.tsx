@@ -463,7 +463,7 @@ export default function SubscribersSecurityPanel({
   if (mode === 'csv') {
     return (
       <div className="flex flex-col gap-4 anim-in">
-        <div className="glass-panel p-5 flex flex-wrap items-center justify-between gap-3">
+        <div className="content-panel p-5 flex flex-wrap items-center justify-between gap-3">
           <span className="text-xs text-[var(--ink-2)]">
             Private ledger ingested from public <strong>Message Us</strong> &amp;{' '}
             <strong>Live Chat</strong> opt-ins.
@@ -524,7 +524,7 @@ export default function SubscribersSecurityPanel({
                     <td>{r.interests}</td>
                     <td>
                       <div className="inline-flex flex-wrap items-center gap-2.5">
-                        <button type="button" onClick={() => (editingSubId === r.id ? setEditingSubId(null) : startEditSub(r))} className="btn-arch !py-1 !px-2.5 !text-[11px] font-mono whitespace-nowrap">[ EDIT ]</button>
+                        <button type="button" onClick={() => (editingSubId === r.id ? setEditingSubId(null) : startEditSub(r))} className="btn-arch hit-target-compact !py-1.5 !px-3 !text-xs font-mono whitespace-nowrap">Edit</button>
                         <button type="button" onClick={() => handleRemoveSubscriber(r.id)} className="typo-action typo-action-danger whitespace-nowrap"><Trash2 className="w-3.5 h-3.5" /><span>Remove</span></button>
                       </div>
                     </td>
@@ -532,7 +532,7 @@ export default function SubscribersSecurityPanel({
                   {editingSubId === r.id && editSub && (
                     <tr>
                       <td colSpan={6} className="!p-3 bg-[var(--bg-ground)]/50">
-                        <form onSubmit={handleSaveSubEdit} className="glass-panel p-5 grid grid-cols-1 sm:grid-cols-12 items-end gap-3">
+                        <form onSubmit={handleSaveSubEdit} className="admin-edit-drawer p-5 grid grid-cols-1 sm:grid-cols-12 items-end gap-3">
                           <div className="sm:col-span-12 font-mono text-xs font-bold text-[var(--accent)] pb-1 border-b border-[var(--glass-border)]">Editing Subscriber · {r.id}</div>
                           <div className="field-group sm:col-span-2"><label className="field-label">Date</label><input type="text" required value={editSub.createdAtIso} onChange={(e) => setEditSub({ ...editSub, createdAtIso: e.target.value })} className="input-clean font-mono tabular-nums" /></div>
                           <div className="field-group sm:col-span-2"><label className="field-label">Source</label><select value={editSub.source} onChange={(e) => setEditSub({ ...editSub, source: e.target.value as SubscriberCsvRow['source'] })} className="input-clean"><option value="Message Us">Message Us</option><option value="Live Chat">Live Chat</option></select></div>
@@ -563,7 +563,7 @@ export default function SubscribersSecurityPanel({
   return (
     <div className="flex flex-col gap-5 anim-in">
       {/* Runtime Posture + 5-Step Hostinger Cutover Runbook */}
-      <section className="glass-panel p-5 sm:p-6 flex flex-col gap-5">
+      <section className="content-panel p-5 sm:p-6 flex flex-col gap-5">
         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--grid-hairline-strong)] pb-4">
           <div>
             <div className="sec-kicker">08 · Zero-Edit Runtime Switch &amp; Hostinger Runbook</div>
@@ -652,7 +652,7 @@ export default function SubscribersSecurityPanel({
 
       {/* Two-Phase Anti-Lockout Authenticator 2FA (RFC 6238 TOTP) */}
       <section
-        className="glass-panel p-5 sm:p-6 flex flex-col gap-4"
+        className="content-panel p-5 sm:p-6 flex flex-col gap-4"
         aria-label="Two-Factor Authenticator Security"
       >
         <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[var(--grid-hairline)]">
@@ -991,7 +991,7 @@ export default function SubscribersSecurityPanel({
       </section>
 
       {/* Passphrase Hash Generator + Global Session Revocation */}
-      <section className="glass-panel p-5 sm:p-6 flex flex-col gap-4" aria-label="Curator Security and Hash Generator">
+      <section className="content-panel p-5 sm:p-6 flex flex-col gap-4" aria-label="Curator Security and Hash Generator">
         <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[var(--grid-hairline)]">
           <div>
             <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--ink-mono)] block mb-0.5 tabular-nums">Memory-Hard Auth &amp; Session Control</span>
@@ -1031,8 +1031,8 @@ export default function SubscribersSecurityPanel({
       </section>
 
       {/* Next-Iteration Task Ledger */}
-      <form onSubmit={handleAddFutureTask} className="glass-panel p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-12 items-end gap-3.5">
-        <div className="field-group sm:col-span-4"><label htmlFor="task-phase" className="field-label">Iteration Phase</label><select id="task-phase" value={taskPhase} onChange={(e) => setTaskPhase(e.target.value as FutureTaskLedgerItem['passPhase'])} className="input-clean"><option value="Pass 11">Pass 11 (Deep Links &amp; Runtime)</option><option value="Pass 10">Pass 10 (TOTP 2FA &amp; Audit Hardening)</option><option value="Pass 9">Pass 9 (Carved Typography &amp; Calendar)</option><option value="Pass 8">Pass 8 (Iteration 4)</option><option value="Pass 7">Pass 7 (Iteration 3)</option><option value="Pass 6">Pass 6 (Iteration 2)</option><option value="Pass 5">Pass 5 (Iteration 1)</option><option value="Hostinger">Hostinger</option><option value="Storage / CDN">Storage / CDN</option></select></div>
+      <form onSubmit={handleAddFutureTask} className="content-panel p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-12 items-end gap-3.5">
+        <div className="field-group sm:col-span-4"><label htmlFor="task-phase" className="field-label">Iteration Phase</label><select id="task-phase" value={taskPhase} onChange={(e) => setTaskPhase(e.target.value as FutureTaskLedgerItem['passPhase'])} className="input-clean"><option value="Pass 14">Pass 14 (Touch Ergonomics &amp; Visibility)</option><option value="Pass 11">Pass 11 (Deep Links &amp; Runtime)</option><option value="Pass 10">Pass 10 (TOTP 2FA &amp; Audit Hardening)</option><option value="Pass 9">Pass 9 (Carved Typography &amp; Calendar)</option><option value="Pass 8">Pass 8 (Iteration 4)</option><option value="Pass 7">Pass 7 (Iteration 3)</option><option value="Pass 6">Pass 6 (Iteration 2)</option><option value="Pass 5">Pass 5 (Iteration 1)</option><option value="Hostinger">Hostinger</option><option value="Storage / CDN">Storage / CDN</option></select></div>
         <div className="field-group sm:col-span-4"><label htmlFor="task-area" className="field-label">Subsystem Area</label><select id="task-area" value={taskArea} onChange={(e) => setTaskArea(e.target.value as FutureTaskLedgerItem['area'])} className="input-clean"><option value="Hostinger MySQL">Hostinger MySQL</option><option value="Auth & Security">Auth &amp; Security</option><option value="UI & Media">UI &amp; Media</option><option value="Puck Visual Studio">Puck Visual Studio</option><option value="Google Drive / R2">Google Drive / R2</option><option value="IG Webhooks">IG Webhooks</option></select></div>
         <div className="field-group sm:col-span-4"><label htmlFor="task-priority" className="field-label">Priority</label><select id="task-priority" value={taskPriority} onChange={(e) => setTaskPriority(e.target.value as TaskPriority)} className="input-clean"><option value="P0">P0 · Launch Cutover</option><option value="P1">P1 · High</option><option value="P2">P2 · Optional</option></select></div>
         <div className="field-group sm:col-span-12"><label htmlFor="task-title" className="field-label">Task Title</label><input id="task-title" type="text" required value={taskTitle} onChange={(e) => setTaskTitle(e.target.value)} placeholder="Describe next-iteration or cutover task" className="input-clean" /></div>
@@ -1068,7 +1068,7 @@ export default function SubscribersSecurityPanel({
       </div>
 
       {/* Live Security & Curator Audit Trail (Event Filtering + 50-Row Pagination + Formula-Safe CSV Export) */}
-      <section className="glass-panel p-5 sm:p-6 flex flex-col gap-3.5" aria-label="Security and Curator Audit Trail">
+      <section className="content-panel p-5 sm:p-6 flex flex-col gap-3.5" aria-label="Security and Curator Audit Trail">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--grid-hairline)]">
           <div>
             <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--ink-mono)] block mb-0.5 tabular-nums">

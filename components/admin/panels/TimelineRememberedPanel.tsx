@@ -291,7 +291,7 @@ export default function TimelineRememberedPanel({
         <div className="flex flex-col gap-4">
           <form
             onSubmit={handleAddEra}
-            className="glass-panel p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-12 items-end gap-3.5"
+            className="content-panel p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-12 items-end gap-3.5"
           >
             <div className="sm:col-span-12 font-mono text-xs font-bold text-[var(--accent)] pb-1 border-b border-[var(--glass-border)]">
               Add Historical Era to Tactile Porthole Timeline
@@ -325,7 +325,7 @@ export default function TimelineRememberedPanel({
               <textarea id="era-summary" rows={2} required value={eraSummary} onChange={(e) => setEraSummary(e.target.value)} className="auto-textarea" />
             </div>
             <div className="sm:col-span-3 flex">
-              <button type="submit" className="btn-arch btn-cta-bright w-full py-2">+ Add Timeline Era</button>
+              <button type="submit" className="btn-arch btn-cta-bright w-full py-2">Add timeline era</button>
             </div>
           </form>
 
@@ -346,10 +346,10 @@ export default function TimelineRememberedPanel({
                       <td className="whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5 font-mono text-xs tabular-nums">
                           <span className="w-5 text-[var(--mute)]">{String(idx + 1).padStart(2, '0')}</span>
-                          <button type="button" disabled={idx === 0 || reordering} onClick={() => handleMoveEra(idx, -1)} className="btn-arch !py-1 !px-2 !text-[10.5px]" title="Move era up">
+                          <button type="button" disabled={idx === 0 || reordering} onClick={() => handleMoveEra(idx, -1)} className="btn-arch hit-target-compact !py-1.5 !px-2.5 !text-[11px]" title="Move era up">
                             <ArrowUp className="w-3 h-3" /><span>Up</span>
                           </button>
-                          <button type="button" disabled={idx === timeline.length - 1 || reordering} onClick={() => handleMoveEra(idx, 1)} className="btn-arch !py-1 !px-2 !text-[10.5px]" title="Move era down">
+                          <button type="button" disabled={idx === timeline.length - 1 || reordering} onClick={() => handleMoveEra(idx, 1)} className="btn-arch hit-target-compact !py-1.5 !px-2.5 !text-[11px]" title="Move era down">
                             <ArrowDown className="w-3 h-3" /><span>Down</span>
                           </button>
                         </div>
@@ -364,7 +364,7 @@ export default function TimelineRememberedPanel({
                       </td>
                       <td>
                         <div className="inline-flex flex-wrap items-center gap-2.5">
-                          <button type="button" onClick={() => (editingEraId === era.id ? setEditingEraId(null) : startEditEra(era))} className="btn-arch !py-1 !px-2.5 !text-[11px] font-mono">[ EDIT ]</button>
+                          <button type="button" onClick={() => (editingEraId === era.id ? setEditingEraId(null) : startEditEra(era))} className="btn-arch hit-target-compact !py-1.5 !px-3 !text-xs font-mono">Edit</button>
                           <button type="button" onClick={() => handleDeleteEra(era.id)} className="typo-action typo-action-danger"><Trash2 className="w-3.5 h-3.5" /><span>Remove</span></button>
                         </div>
                       </td>
@@ -372,7 +372,7 @@ export default function TimelineRememberedPanel({
                     {editingEraId === era.id && editEra && (
                       <tr>
                         <td colSpan={4} className="!p-3 bg-[var(--bg-ground)]/50">
-                          <form onSubmit={handleSaveEraEdit} className="glass-panel p-5 grid grid-cols-1 sm:grid-cols-12 items-end gap-3">
+                          <form onSubmit={handleSaveEraEdit} className="admin-edit-drawer p-5 grid grid-cols-1 sm:grid-cols-12 items-end gap-3">
                             <div className="sm:col-span-12 font-mono text-xs font-bold text-[var(--accent)] pb-1 border-b border-[var(--glass-border)]">Editing Timeline Era · {era.id}</div>
                             <div className="field-group sm:col-span-3"><label className="field-label">Era Range</label><input type="text" required value={editEra.eraRange} onChange={(e) => setEditEra({ ...editEra, eraRange: e.target.value })} className="input-clean tabular-nums" /></div>
                             <div className="field-group sm:col-span-2"><label className="field-label">Dial Short Label</label><input type="text" required maxLength={12} value={editEra.dialShortLabel} onChange={(e) => setEditEra({ ...editEra, dialShortLabel: e.target.value })} className="input-clean font-mono uppercase" /></div>
@@ -381,8 +381,8 @@ export default function TimelineRememberedPanel({
                             <div className="field-group sm:col-span-8"><label className="field-label">New Drive ID or Direct Porthole URL</label><input type="text" value={editEra.sourceIdOrUrl || editEra.portholeImageUrl} onChange={(e) => setEditEra({ ...editEra, sourceIdOrUrl: editEra.sourceType === 'embedded' ? '' : e.target.value, portholeImageUrl: e.target.value })} className="input-clean" /></div>
                             <div className="field-group sm:col-span-7"><label className="field-label">Summary</label><textarea rows={2} required value={editEra.summary} onChange={(e) => setEditEra({ ...editEra, summary: e.target.value })} className="auto-textarea" /></div>
                             <div className="sm:col-span-5 flex items-center justify-end gap-2">
-                              <button type="button" onClick={() => { setEditingEraId(null); setEditEra(null); }} className="btn-arch py-2 px-3.5">CANCEL</button>
-                              <button type="submit" className="btn-arch btn-cta-bright py-2 px-4">SAVE CHANGES</button>
+                              <button type="button" onClick={() => { setEditingEraId(null); setEditEra(null); }} className="btn-arch py-2 px-3.5">Cancel</button>
+                              <button type="submit" className="btn-arch btn-cta-bright py-2 px-4">Save changes</button>
                             </div>
                           </form>
                         </td>
@@ -398,7 +398,7 @@ export default function TimelineRememberedPanel({
         <div className="flex flex-col gap-4">
           <form
             onSubmit={handleAddPlace}
-            className="glass-panel p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-12 items-end gap-3.5"
+            className="content-panel p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-12 items-end gap-3.5"
           >
             <div className="sm:col-span-12 font-mono text-xs font-bold text-[var(--accent)] pb-1 border-b border-[var(--glass-border)]">
               Add Memorial Entry to Places to Remember
@@ -411,7 +411,7 @@ export default function TimelineRememberedPanel({
             <div className="field-group sm:col-span-8"><label htmlFor="rem-src-url" className="field-label">Drive File ID or Image URL (Optional)</label><input id="rem-src-url" type="text" value={placeSourceUrl} onChange={(e) => setPlaceSourceUrl(e.target.value)} className="input-clean" /></div>
             <div className="field-group sm:col-span-12"><label htmlFor="rem-story" className="field-label">Memorial Story</label><textarea id="rem-story" rows={2} required value={placeStory} onChange={(e) => setPlaceStory(e.target.value)} className="auto-textarea" /></div>
             <div className="field-group sm:col-span-8"><label htmlFor="rem-tags" className="field-label">Archive Hashtags (space-separated)</label><input id="rem-tags" type="text" value={placeTagsText} onChange={(e) => setPlaceTagsText(e.target.value)} className="input-clean" /></div>
-            <div className="sm:col-span-4 flex"><button type="submit" className="btn-arch btn-cta-bright w-full py-2">+ Add Remembered Place</button></div>
+            <div className="sm:col-span-4 flex"><button type="submit" className="btn-arch btn-cta-bright w-full py-2">Add remembered place</button></div>
           </form>
 
           <div className="table-wrap">
@@ -431,7 +431,7 @@ export default function TimelineRememberedPanel({
                       <td className="text-xs text-[var(--ink-2)] leading-relaxed">{r.memorialStory}</td>
                       <td>
                         <div className="inline-flex flex-wrap items-center gap-2.5">
-                          <button type="button" onClick={() => (editingPlaceId === r.id ? setEditingPlaceId(null) : startEditPlace(r))} className="btn-arch !py-1 !px-2.5 !text-[11px] font-mono">[ EDIT ]</button>
+                          <button type="button" onClick={() => (editingPlaceId === r.id ? setEditingPlaceId(null) : startEditPlace(r))} className="btn-arch hit-target-compact !py-1.5 !px-3 !text-xs font-mono">Edit</button>
                           <button type="button" onClick={() => handleDeletePlace(r.id)} className="typo-action typo-action-danger"><Trash2 className="w-3.5 h-3.5" /><span>Remove</span></button>
                         </div>
                       </td>
@@ -439,7 +439,7 @@ export default function TimelineRememberedPanel({
                     {editingPlaceId === r.id && editPlace && (
                       <tr>
                         <td colSpan={4} className="!p-3 bg-[var(--bg-ground)]/50">
-                          <form onSubmit={handleSavePlaceEdit} className="glass-panel p-5 grid grid-cols-1 sm:grid-cols-12 items-end gap-3">
+                          <form onSubmit={handleSavePlaceEdit} className="admin-edit-drawer p-5 grid grid-cols-1 sm:grid-cols-12 items-end gap-3">
                             <div className="sm:col-span-12 font-mono text-xs font-bold text-[var(--accent)] pb-1 border-b border-[var(--glass-border)]">Editing Remembered Place · {r.id}</div>
                             <div className="field-group sm:col-span-4"><label className="field-label">Place Name</label><input type="text" required value={editPlace.name} onChange={(e) => setEditPlace({ ...editPlace, name: e.target.value })} className="input-clean" /></div>
                             <div className="field-group sm:col-span-2"><label className="field-label">Sort Date</label><input type="text" required value={editPlace.closedSortIso} onChange={(e) => setEditPlace({ ...editPlace, closedSortIso: e.target.value })} className="input-clean font-mono tabular-nums" /></div>
@@ -450,8 +450,8 @@ export default function TimelineRememberedPanel({
                             <div className="field-group sm:col-span-12"><label className="field-label">Memorial Story</label><textarea rows={2} required value={editPlace.memorialStory} onChange={(e) => setEditPlace({ ...editPlace, memorialStory: e.target.value })} className="auto-textarea" /></div>
                             <div className="field-group sm:col-span-7"><label className="field-label">Hashtags</label><input type="text" value={editPlace.tagsText} onChange={(e) => setEditPlace({ ...editPlace, tagsText: e.target.value })} className="input-clean" /></div>
                             <div className="sm:col-span-5 flex items-center justify-end gap-2">
-                              <button type="button" onClick={() => { setEditingPlaceId(null); setEditPlace(null); }} className="btn-arch py-2 px-3.5">CANCEL</button>
-                              <button type="submit" className="btn-arch btn-cta-bright py-2 px-4">SAVE CHANGES</button>
+                              <button type="button" onClick={() => { setEditingPlaceId(null); setEditPlace(null); }} className="btn-arch py-2 px-3.5">Cancel</button>
+                              <button type="submit" className="btn-arch btn-cta-bright py-2 px-4">Save changes</button>
                             </div>
                           </form>
                         </td>

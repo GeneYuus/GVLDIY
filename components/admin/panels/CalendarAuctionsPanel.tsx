@@ -9,6 +9,7 @@ import {
   MediaSourceType,
   ShowCalendarEvent,
 } from '@/types/archive';
+import { AnimatedBrandLogo } from '@/components/brand/AnimatedBrandLogo';
 
 interface CalendarAuctionsPanelProps {
   mode: 'calendar' | 'auctions';
@@ -16,6 +17,9 @@ interface CalendarAuctionsPanelProps {
   setCalendarEvents: React.Dispatch<React.SetStateAction<ShowCalendarEvent[]>>;
   auctions: InstagramAuctionItem[];
   setAuctions: React.Dispatch<React.SetStateAction<InstagramAuctionItem[]>>;
+  calendarEnabled?: boolean;
+  auctionsEnabled?: boolean;
+  onOpenVisibilityConfig?: () => void;
   postAdminAction: (
     payload: Record<string, unknown>
   ) => Promise<Record<string, unknown>>;
@@ -29,6 +33,9 @@ export default function CalendarAuctionsPanel({
   setCalendarEvents,
   auctions,
   setAuctions,
+  calendarEnabled = false,
+  auctionsEnabled = false,
+  onOpenVisibilityConfig,
   postAdminAction,
   syncAuditLogs,
   showToast,
@@ -295,9 +302,22 @@ export default function CalendarAuctionsPanel({
   if (mode === 'calendar') {
     return (
       <div className="flex flex-col gap-5 anim-in">
+        {!calendarEnabled && (
+          <div className="content-panel p-4 flex flex-wrap items-center justify-between gap-3">
+            <span className="text-xs text-[var(--ink-2)]">
+              <strong className="font-mono text-[var(--accent)] mr-1.5">[HIDDEN]</strong>
+              Calendar is currently hidden from public visitors. Stage flyers below and enable it anytime in Theme &amp; Config.
+            </span>
+            {onOpenVisibilityConfig && (
+              <button type="button" onClick={onOpenVisibilityConfig} className="typo-action typo-action-accent shrink-0">
+                Manage visibility
+              </button>
+            )}
+          </div>
+        )}
         <form
           onSubmit={handlePublishShow}
-          className="glass-panel p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-12 items-end gap-3.5"
+          className="content-panel p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-12 items-end gap-3.5"
         >
           <div className="sm:col-span-12 font-mono text-xs font-bold text-[var(--accent)] pb-1 border-b border-[var(--glass-border)]">
             Publish Show to Multi-Year Calendar &amp; Flyer Unfurl Stage
@@ -340,7 +360,7 @@ export default function CalendarAuctionsPanel({
             <input id="cal-css" type="text" value={calCustomCss} onChange={(e) => setCalCustomCss(e.target.value)} placeholder="e.g. border: 2px solid #ff5900; letter-spacing: 0.02em;" className="input-clean font-mono text-xs" />
           </div>
           <div className="sm:col-span-3 flex">
-            <button type="submit" className="btn-arch btn-cta-bright w-full py-2">+ Publish Show</button>
+            <button type="submit" className="btn-arch btn-cta-bright w-full py-2">Publish show</button>
           </div>
         </form>
 
@@ -359,7 +379,7 @@ export default function CalendarAuctionsPanel({
                     <td className="font-mono text-xs text-[var(--ink-2)]">{ev.flyerStyle}</td>
                     <td>
                       <div className="inline-flex flex-wrap items-center gap-2.5">
-                        <button type="button" onClick={() => (editingShowId === ev.id ? setEditingShowId(null) : startEditShow(ev))} className="btn-arch !py-1 !px-2.5 !text-[11px] font-mono">[ EDIT ]</button>
+                        <button type="button" onClick={() => (editingShowId === ev.id ? setEditingShowId(null) : startEditShow(ev))} className="btn-arch hit-target-compact !py-1.5 !px-3 !text-xs font-mono">Edit</button>
                         <button type="button" onClick={() => handleDeleteShow(ev.id)} className="typo-action typo-action-danger"><Trash2 className="w-3.5 h-3.5" /><span>Remove</span></button>
                       </div>
                     </td>
@@ -367,7 +387,7 @@ export default function CalendarAuctionsPanel({
                   {editingShowId === ev.id && editShow && (
                     <tr>
                       <td colSpan={5} className="!p-3 bg-[var(--bg-ground)]/50">
-                        <form onSubmit={handleSaveShowEdit} className="glass-panel p-5 grid grid-cols-1 sm:grid-cols-12 items-end gap-3">
+                        <form onSubmit={handleSaveShowEdit} className="admin-edit-drawer p-5 grid grid-cols-1 sm:grid-cols-12 items-end gap-3">
                           <div className="sm:col-span-12 font-mono text-xs font-bold text-[var(--accent)] pb-1 border-b border-[var(--glass-border)]">Editing Calendar Show · {ev.id}</div>
                           <div className="field-group sm:col-span-3"><label className="field-label">Show Date (YYYY-MM-DD)</label><input type="date" required value={editShow.isoDate} onChange={(e) => setEditShow({ ...editShow, isoDate: e.target.value })} className="input-clean font-mono tabular-nums" /></div>
                           <div className="field-group sm:col-span-5"><label className="field-label">Venue</label><input type="text" required value={editShow.venue} onChange={(e) => setEditShow({ ...editShow, venue: e.target.value })} className="input-clean" /></div>
@@ -378,8 +398,8 @@ export default function CalendarAuctionsPanel({
                           <div className="field-group sm:col-span-6"><label className="field-label">Hashtags</label><input type="text" value={editShow.tagsText} onChange={(e) => setEditShow({ ...editShow, tagsText: e.target.value })} className="input-clean" /></div>
                           <div className="field-group sm:col-span-7"><label className="field-label">Scoped Custom CSS</label><input type="text" value={editShow.scopedCustomCss} onChange={(e) => setEditShow({ ...editShow, scopedCustomCss: e.target.value })} className="input-clean font-mono text-xs" /></div>
                           <div className="sm:col-span-5 flex items-center justify-end gap-2">
-                            <button type="button" onClick={() => { setEditingShowId(null); setEditShow(null); }} className="btn-arch py-2 px-3.5">CANCEL</button>
-                            <button type="submit" className="btn-arch btn-cta-bright py-2 px-4">SAVE CHANGES</button>
+                            <button type="button" onClick={() => { setEditingShowId(null); setEditShow(null); }} className="btn-arch py-2 px-3.5">Cancel</button>
+                            <button type="submit" className="btn-arch btn-cta-bright py-2 px-4">Save changes</button>
                           </div>
                         </form>
                       </td>
@@ -396,12 +416,32 @@ export default function CalendarAuctionsPanel({
 
   return (
     <div className="flex flex-col gap-5 anim-in">
+      {!auctionsEnabled && (
+        <div className="content-panel p-4 flex flex-wrap items-center justify-between gap-3">
+          <span className="text-xs text-[var(--ink-2)]">
+            <strong className="font-mono text-[var(--accent)] mr-1.5">[HIDDEN]</strong>
+            Auctions (BAM) are currently hidden from public visitors. Stage lots below and enable them anytime in Theme &amp; Config.
+          </span>
+          {onOpenVisibilityConfig && (
+            <button type="button" onClick={onOpenVisibilityConfig} className="typo-action typo-action-accent shrink-0">
+              Manage visibility
+            </button>
+          )}
+        </div>
+      )}
       <form
         onSubmit={handleAddAuction}
-        className="glass-panel p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-12 items-end gap-3.5"
+        className="content-panel p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-12 items-end gap-3.5"
       >
-        <div className="sm:col-span-12 font-mono text-xs font-bold text-[var(--accent)] pb-1 border-b border-[var(--glass-border)]">
-          Publish Vetted Artist Auction (thebartermarket.org · 0% Fee)
+        <div className="sm:col-span-12 flex items-center gap-3 font-mono text-xs font-bold text-[var(--accent)] pb-2 border-b border-[var(--glass-border)]">
+          <AnimatedBrandLogo
+            brand="bam"
+            preset="navbar"
+            animateOnMount={false}
+            decorative
+            className="w-[26px] h-[32px] shrink-0 text-[var(--ink-primary)]"
+          />
+          <span>Publish Vetted Artist Auction (Barter Art Market · 0% Fee)</span>
         </div>
         <div className="field-group sm:col-span-5"><label htmlFor="auc-title" className="field-label">Artifact Title</label><input id="auc-title" type="text" required value={aucTitle} onChange={(e) => setAucTitle(e.target.value)} placeholder="e.g. Fumed Silver Borosilicate Vessel" className="input-clean" /></div>
         <div className="field-group sm:col-span-4"><label htmlFor="auc-artist" className="field-label">Creator Instagram (@handle)</label><input id="auc-artist" type="text" required value={aucArtist} onChange={(e) => setAucArtist(e.target.value)} placeholder="@upstate_boro_glass" className="input-clean" /></div>
@@ -412,7 +452,7 @@ export default function CalendarAuctionsPanel({
         <div className="field-group sm:col-span-3"><label htmlFor="auc-pickup" className="field-label">Local Pickup Area</label><input id="auc-pickup" type="text" value={aucPickup} onChange={(e) => setAucPickup(e.target.value)} className="input-clean" /></div>
         <div className="field-group sm:col-span-5"><label htmlFor="auc-ig-url" className="field-label">Instagram Post URL</label><input id="auc-ig-url" type="url" value={aucIgLink} onChange={(e) => setAucIgLink(e.target.value)} className="input-clean" /></div>
         <div className="field-group sm:col-span-4"><label htmlFor="auc-tags" className="field-label">Hashtags (space-separated)</label><input id="auc-tags" type="text" value={aucTagsText} onChange={(e) => setAucTagsText(e.target.value)} className="input-clean" /></div>
-        <div className="sm:col-span-3 flex"><button type="submit" className="btn-arch btn-cta-bright w-full py-2">+ Publish Auction</button></div>
+        <div className="sm:col-span-3 flex"><button type="submit" className="btn-arch btn-cta-bright w-full py-2">Publish auction</button></div>
       </form>
 
       <div className="table-wrap">
@@ -424,17 +464,22 @@ export default function CalendarAuctionsPanel({
             {auctions.map((a) => (
               <React.Fragment key={a.id}>
                 <tr>
-                  <td><span className={`status-stamp ${a.sold ? 'status-sold' : 'status-live'}`}>{a.sold ? 'SOLD' : 'LIVE'}</span></td>
+                  <td>
+                    <span className={`status-stamp inline-flex items-center gap-1.5 ${a.sold ? 'status-sold' : 'status-live'}`}>
+                      {!a.sold && <span className="status-breathing-dot" aria-hidden="true" />}
+                      <span>{a.sold ? 'SOLD' : 'LIVE'}</span>
+                    </span>
+                  </td>
                   <td><strong>{a.title}</strong><div className="text-xs text-[var(--mute)]">{a.pickupArea}</div></td>
                   <td className="font-mono text-xs tabular-nums">
                     <div>@{a.ownerUsername.replace(/^@/, '')}</div>
-                    {a.igMediaId && <div className="text-[10.5px] text-[var(--mute)]">ID: {a.igMediaId}</div>}
+                    {a.igMediaId && <div className="text-[11px] text-[var(--mute)]">ID: {a.igMediaId}</div>}
                   </td>
                   <td className="font-mono text-xs tabular-nums">{a.currentBidLabel}</td>
                   <td>
                     <div className="inline-flex flex-wrap items-center gap-2.5">
-                      <button type="button" onClick={() => (editingAuctionId === a.id ? setEditingAuctionId(null) : startEditAuction(a))} className="btn-arch !py-1 !px-2.5 !text-[11px] font-mono">[ EDIT ]</button>
-                      <button type="button" onClick={() => handleToggleAuctionSold(a)} className="typo-action typo-action-accent">{a.sold ? 'Mark Live' : 'Mark SOLD'}</button>
+                      <button type="button" onClick={() => (editingAuctionId === a.id ? setEditingAuctionId(null) : startEditAuction(a))} className="btn-arch hit-target-compact !py-1.5 !px-3 !text-xs font-mono">Edit</button>
+                      <button type="button" onClick={() => handleToggleAuctionSold(a)} className="typo-action typo-action-accent">{a.sold ? 'Mark live' : 'Mark SOLD'}</button>
                       {!a.sold && (
                         <button type="button" onClick={() => handleSimulateIgWebhook(a)} className="typo-action">Simulate IG SOLD</button>
                       )}
@@ -445,7 +490,7 @@ export default function CalendarAuctionsPanel({
                 {editingAuctionId === a.id && editAuction && (
                   <tr>
                     <td colSpan={5} className="!p-3 bg-[var(--bg-ground)]/50">
-                      <form onSubmit={handleSaveAuctionEdit} className="glass-panel p-5 grid grid-cols-1 sm:grid-cols-12 items-end gap-3">
+                      <form onSubmit={handleSaveAuctionEdit} className="admin-edit-drawer p-5 grid grid-cols-1 sm:grid-cols-12 items-end gap-3">
                         <div className="sm:col-span-12 font-mono text-xs font-bold text-[var(--accent)] pb-1 border-b border-[var(--glass-border)]">Editing Barter Auction · {a.id}</div>
                         <div className="field-group sm:col-span-5"><label className="field-label">Artifact Title</label><input type="text" required value={editAuction.title} onChange={(e) => setEditAuction({ ...editAuction, title: e.target.value })} className="input-clean" /></div>
                         <div className="field-group sm:col-span-3"><label className="field-label">Creator @handle</label><input type="text" required value={editAuction.ownerUsername} onChange={(e) => setEditAuction({ ...editAuction, ownerUsername: e.target.value })} className="input-clean" /></div>
@@ -458,8 +503,8 @@ export default function CalendarAuctionsPanel({
                         <div className="field-group sm:col-span-4"><label className="field-label">Photo Source or Direct URL</label><input type="text" value={editAuction.sourceIdOrUrl || editAuction.imageUrl} onChange={(e) => setEditAuction({ ...editAuction, sourceIdOrUrl: editAuction.sourceType === 'embedded' ? '' : e.target.value, imageUrl: e.target.value })} className="input-clean" /></div>
                         <div className="field-group sm:col-span-5"><label className="field-label">Hashtags</label><input type="text" value={editAuction.tagsText} onChange={(e) => setEditAuction({ ...editAuction, tagsText: e.target.value })} className="input-clean" /></div>
                         <div className="sm:col-span-12 flex items-center justify-end gap-2 pt-1">
-                          <button type="button" onClick={() => { setEditingAuctionId(null); setEditAuction(null); }} className="btn-arch py-2 px-3.5">CANCEL</button>
-                          <button type="submit" className="btn-arch btn-cta-bright py-2 px-4">SAVE CHANGES</button>
+                          <button type="button" onClick={() => { setEditingAuctionId(null); setEditAuction(null); }} className="btn-arch py-2 px-3.5">Cancel</button>
+                          <button type="submit" className="btn-arch btn-cta-bright py-2 px-4">Save changes</button>
                         </div>
                       </form>
                     </td>

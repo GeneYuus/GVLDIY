@@ -56,10 +56,19 @@ function resolveInitialSection(
   payload: PublicArchivePayload,
   hostHeader: string
 ): PublicArchiveSection {
+  const calendarEnabled = Boolean(payload.siteSettings?.calendarEnabled);
+  const auctionsEnabled = Boolean(payload.siteSettings?.auctionsEnabled);
+
+  const allowSection = (section: PublicArchiveSection): PublicArchiveSection => {
+    if (section === 'calendar' && !calendarEnabled) return 'videos';
+    if (section === 'auction' && !auctionsEnabled) return 'videos';
+    return section;
+  };
+
   if (tabParam) {
     const normalized = tabParam.trim().toLowerCase();
     if (normalized === 'auctions' || normalized === 'barter') {
-      return 'auction';
+      return allowSection('auction');
     }
     if (normalized === 'flac') {
       return 'audio';
@@ -68,11 +77,11 @@ function resolveInitialSection(
       return 'remembered';
     }
     if ((VALID_SECTIONS as string[]).includes(normalized)) {
-      return normalized as PublicArchiveSection;
+      return allowSection(normalized as PublicArchiveSection);
     }
   }
 
-  if (monthKey) {
+  if (monthKey && calendarEnabled) {
     return 'calendar';
   }
 
@@ -80,14 +89,14 @@ function resolveInitialSection(
     if (payload.videos.some((v) => v.id === itemId)) return 'videos';
     if (payload.audio.some((a) => a.id === itemId)) return 'audio';
     if (payload.photos.some((p) => p.id === itemId)) return 'photos';
-    if (payload.calendar.some((c) => c.id === itemId)) return 'calendar';
+    if (calendarEnabled && payload.calendar.some((c) => c.id === itemId)) return 'calendar';
     if (payload.remembered.some((r) => r.id === itemId)) return 'remembered';
-    if (payload.auctions.some((a) => a.id === itemId)) return 'auction';
+    if (auctionsEnabled && payload.auctions.some((a) => a.id === itemId)) return 'auction';
     if (payload.artists.some((a) => a.id === itemId)) return 'artists';
     if (payload.timeline.some((t) => t.id === itemId)) return 'timeline';
   }
 
-  if (hostHeader.toLowerCase().includes('thebartermarket')) {
+  if (auctionsEnabled && hostHeader.toLowerCase().includes('thebartermarket')) {
     return 'auction';
   }
 

@@ -2,16 +2,25 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { ArrowUpRight, ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
+import {
+  ArrowUpRight,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  MapPin,
+} from 'lucide-react';
 import { ShowCalendarEvent } from '@/types/archive';
 import {
   sanitizeSafeHref,
   sanitizeScopedFlyerCss,
 } from '@/lib/security/sanitize';
+import { AnimatedBrandLogo } from '@/components/brand/AnimatedBrandLogo';
+import { resolveBrandFromContext } from '@/lib/brand/registry';
 
 interface MonthFlyerCalendarProps {
   events: ShowCalendarEvent[];
   submissionEmail: string;
+  sectionKicker?: string;
   initialMonthKey?: string;
   initialEventId?: string;
   onSelectionChange?: (monthKey: string, eventId: string | null) => void;
@@ -94,12 +103,14 @@ function computeMonthMeta(monthKey: string): {
 export default function MonthFlyerCalendar({
   events,
   submissionEmail,
+  sectionKicker = '05 / 08 · Shows & Concrete Workdays',
   initialMonthKey,
   initialEventId,
   onSelectionChange,
   onCopyShareLink,
   copiedLinkKey,
 }: MonthFlyerCalendarProps) {
+  const [flyerDetailsOpen, setFlyerDetailsOpen] = useState(false);
   const scheduledMonths = useMemo(() => {
     const set = new Set<string>();
     for (const ev of events) {
@@ -202,6 +213,10 @@ export default function MonthFlyerCalendar({
     `mailto:${String(submissionEmail || '').trim()}?subject=DIY%20Show%20Flyer%20Submission`
   );
 
+  const activeFlyerBrand = resolveBrandFromContext({
+    tags: activeShow?.tags,
+  });
+
   const prevMonthKey = shiftYearMonth(activeMonth, -1);
   const nextMonthKey = shiftYearMonth(activeMonth, 1);
 
@@ -209,12 +224,12 @@ export default function MonthFlyerCalendar({
     <div>
       <div className="sec-head">
         <div>
-          <div className="sec-kicker">05 / 08 · Shows &amp; Concrete Workdays</div>
+          <div className="sec-kicker">{sectionKicker}</div>
           <h2 className="sec-title">Calendar</h2>
         </div>
         {safeSubmissionHref ? (
           <a href={safeSubmissionHref} className="typo-action typo-action-accent">
-            <span>+ Submit Show Flyer</span>
+            <span>Submit show flyer</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </a>
         ) : (
@@ -223,7 +238,7 @@ export default function MonthFlyerCalendar({
             disabled
             className="typo-action opacity-50 cursor-not-allowed select-none"
           >
-            + Submit Show Flyer
+            Submit show flyer
           </button>
         )}
       </div>
@@ -311,24 +326,37 @@ export default function MonthFlyerCalendar({
               activeShow && dayShows.some((s) => s.id === activeShow.id);
             const selectedInCell =
               (isSel && dayShows.find((s) => s.id === activeShow?.id)) || ev;
+            if (ev) {
+              return (
+                <button
+                  key={`day-${d}`}
+                  type="button"
+                  aria-pressed={Boolean(isSel)}
+                  aria-label={`${longLabel} ${d}: ${dayShows
+                    .map((s) => s.title)
+                    .join(', ')}`}
+                  className={`cal-cell text-left tabular-nums has-show ${
+                    isSel ? 'selected-day' : ''
+                  }`}
+                  onClick={() => handleSelectDayCell(dayShows)}
+                >
+                  <div className="font-bold">{d}</div>
+                  {selectedInCell && (
+                    <div className="show-pip">
+                      {dayShows.length > 1
+                        ? `${selectedInCell.venue} +${dayShows.length - 1}`
+                        : selectedInCell.venue}
+                    </div>
+                  )}
+                </button>
+              );
+            }
             return (
               <div
                 key={`day-${d}`}
-                className={`cal-cell tabular-nums ${ev ? 'has-show' : ''} ${
-                  isSel ? 'selected-day' : ''
-                }`}
-                onClick={() => {
-                  if (dayShows.length > 0) handleSelectDayCell(dayShows);
-                }}
+                className="cal-cell tabular-nums"
               >
-                <div className={ev ? 'font-bold' : 'font-normal'}>{d}</div>
-                {selectedInCell && (
-                  <div className="show-pip">
-                    {dayShows.length > 1
-                      ? `${selectedInCell.venue} +${dayShows.length - 1}`
-                      : selectedInCell.venue}
-                  </div>
-                )}
+                <div className="font-normal">{d}</div>
               </div>
             );
           })}
@@ -379,50 +407,90 @@ export default function MonthFlyerCalendar({
           {sanitizedFlyerCss && safeShowScopeId && (
             <style>{`#${safeShowScopeId} { ${sanitizedFlyerCss} }`}</style>
           )}
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs opacity-90 border-b border-dashed border-current pb-2.5 mb-3 tabular-nums">
-            <span>{activeShow.isoDate}</span>
-            <div className="inline-flex flex-wrap items-center gap-2.5">
-              <span>{activeShow.doorsInfo}</span>
-              {onCopyShareLink && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    onCopyShareLink({
-                      tab: 'calendar',
-                      month: activeMonth,
-                      item: activeShow.id,
-                      key: `cal:${activeShow.id}`,
-                    })
-                  }
-                  className={`btn-arch !py-1 !px-2.5 !text-[10.5px] font-mono tabular-nums whitespace-nowrap ${
-                    copiedLinkKey === `cal:${activeShow.id}` ? 'active' : ''
-                  }`}
-                >
-                  {copiedLinkKey === `cal:${activeShow.id}`
-                    ? '[ COPIED ]'
-                    : '[ COPY LINK ]'}
-                </button>
-              )}
+          {activeFlyerBrand === 'bam' && (
+            <div className="brand-accent-strip mb-3.5">
+              <AnimatedBrandLogo
+                brand="bam"
+                preset="badge"
+                animateOnMount={false}
+                decorative
+                className="w-[30px] h-[38px] shrink-0"
+              />
+              <div className="min-w-0">
+                <div className="font-mono text-[10.5px] font-bold uppercase tracking-[0.08em] leading-tight">
+                  Barter Art Market · BAM Pop-Up
+                </div>
+                <div className="font-mono text-[10px] opacity-80 leading-tight mt-0.5">
+                  0% Platform Cut · Local Artist Trade &amp; Community Event
+                </div>
+              </div>
+            </div>
+          )}
+          <div className="adaptive-row-wrap border-b border-dashed border-current pb-2.5 mb-3">
+            <div className="adaptive-row text-xs opacity-90 tabular-nums">
+              <span className="font-mono">[{activeShow.isoDate}]</span>
+              <div className="inline-flex flex-wrap items-center gap-2.5">
+                <span>{activeShow.doorsInfo}</span>
+                {onCopyShareLink && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onCopyShareLink({
+                        tab: 'calendar',
+                        month: activeMonth,
+                        item: activeShow.id,
+                        key: `cal:${activeShow.id}`,
+                      })
+                    }
+                    className={`btn-arch hit-target-compact !py-1.5 !px-2.5 !text-xs tabular-nums whitespace-nowrap ${
+                      copiedLinkKey === `cal:${activeShow.id}` ? 'active' : ''
+                    }`}
+                  >
+                    {copiedLinkKey === `cal:${activeShow.id}`
+                      ? 'Copied'
+                      : 'Copy link'}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
           <h3 className="flyer-title mb-2 text-lg sm:text-xl">
             {activeShow.title}
           </h3>
-          <div className="inline-flex items-center gap-1.5 text-sm font-semibold mb-2">
-            <MapPin className="w-3.5 h-3.5 shrink-0" />
-            <span>{activeShow.venue}</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+            <div className="inline-flex items-center gap-1.5 text-sm font-semibold">
+              <MapPin className="w-3.5 h-3.5 shrink-0" />
+              <span>{activeShow.venue}</span>
+            </div>
+            <button
+              type="button"
+              aria-expanded={flyerDetailsOpen}
+              onClick={() => setFlyerDetailsOpen((o) => !o)}
+              className="typo-action"
+            >
+              <span>{flyerDetailsOpen ? 'Hide details' : 'Show details'}</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 tucked-chevron ${
+                  flyerDetailsOpen ? 'is-open' : ''
+                }`}
+              />
+            </button>
           </div>
-          <div className="text-xs opacity-90 leading-relaxed">
-            {activeShow.flyerHeadlineNote}
-          </div>
-          {activeShow.tags && activeShow.tags.length > 0 && (
-            <div className="mt-2.5 pt-2 border-t border-dashed border-current/25 font-mono text-[11px] opacity-80">
-              {activeShow.tags.join(' · ')}
+          {flyerDetailsOpen && (
+            <div className="tucked-recess">
+              <div className="text-xs opacity-90 leading-relaxed">
+                {activeShow.flyerHeadlineNote}
+              </div>
+              {activeShow.tags && activeShow.tags.length > 0 && (
+                <div className="mt-2.5 pt-2 border-t border-dashed border-current/25 font-mono text-[11px] opacity-80">
+                  {activeShow.tags.map((t) => `[#${t}]`).join(' ')}
+                </div>
+              )}
             </div>
           )}
         </div>
       ) : (
-        <div className="mt-5 p-5 border border-dashed border-[var(--grid-hairline-strong)] bg-[var(--plate-surface)] flex flex-wrap items-center justify-between gap-3">
+        <div className="content-panel mt-5 p-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="font-mono text-xs font-semibold text-[var(--ink-primary)] tabular-nums">
               No DIY flyers archived for {longLabel} yet
@@ -433,7 +501,7 @@ export default function MonthFlyerCalendar({
           </div>
           {safeSubmissionHref && (
             <a href={safeSubmissionHref} className="btn-arch">
-              <span>Send {longLabel} Flyer</span>
+              <span>Send {longLabel} flyer</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
             </a>
           )}

@@ -7,6 +7,8 @@ import {
   Space_Mono,
 } from 'next/font/google';
 import './globals.css';
+import { BrandInkFilterDefs } from '@/components/brand/BrandInkFilterDefs';
+import { BrandContextProvider } from '@/components/brand/BrandContextProvider';
 
 const syne = Syne({
   subsets: ['latin'],
@@ -25,7 +27,6 @@ const notoSerifThai = Noto_Serif_Thai({
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
   variable: '--font-plus-jakarta',
-  weight: ['400', '600'],
   display: 'swap',
 });
 
@@ -138,15 +139,12 @@ const PRE_PAINT_THEME_SCRIPT = [
   '(function(){',
   'try{',
   'var d=document.documentElement;',
+  'd.setAttribute("data-palette","tea-carbon");',
   'var s=window.localStorage.getItem("gvl_diy_contrast");',
   'if(s==="light"||s==="dark"){',
   'd.setAttribute("data-contrast",s);',
   'd.setAttribute("data-theme",s);',
   'if(s==="dark"){d.classList.add("dark");}else{d.classList.remove("dark");}',
-  '}',
-  'var p=window.localStorage.getItem("gvl_diy_palette");',
-  'if(p==="tea-carbon"||p==="obsidian"){',
-  'd.setAttribute("data-palette",p);',
   '}',
   '}catch(e){}',
   '})();',
@@ -172,11 +170,14 @@ export default function RootLayout({
         className="bg-[var(--bg-ground)] text-[var(--ink-primary)] font-sans antialiased selection:bg-[var(--accent-soft)] selection:text-[var(--accent)]"
         suppressHydrationWarning
       >
+        <BrandInkFilterDefs />
         <script suppressHydrationWarning>{PRE_PAINT_THEME_SCRIPT}</script>
         {isDevRuntime ? (
           <script suppressHydrationWarning>{DEV_HMR_QUIET_SCRIPT}</script>
         ) : null}
-        {children}
+        <BrandContextProvider initialBrand="gvl">
+          {children}
+        </BrandContextProvider>
       </body>
     </html>
   );

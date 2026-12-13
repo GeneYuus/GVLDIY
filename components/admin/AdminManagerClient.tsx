@@ -51,7 +51,6 @@ import PhotosArtistsPanel from '@/components/admin/panels/PhotosArtistsPanel';
 import TimelineRememberedPanel from '@/components/admin/panels/TimelineRememberedPanel';
 import CalendarAuctionsPanel from '@/components/admin/panels/CalendarAuctionsPanel';
 import SubscribersSecurityPanel from '@/components/admin/panels/SubscribersSecurityPanel';
-import { useThemePalette } from '@/lib/theme/useContrastPreference';
 
 interface AdminManagerClientProps {
   initialData: ArchiveDataset & {
@@ -72,7 +71,6 @@ export default function AdminManagerClient({ initialData, onLocked }: AdminManag
   const [mediaSub, setMediaSub] = useState<MediaSubSection>('flac');
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [siteSettings, setSiteSettings] = useState<AdminSiteSettings>(initialData.siteSettings);
-  const [palette, togglePalette, setPalette] = useThemePalette('tea-carbon');
   const [puckPages, setPuckPages] = useState<PuckPageRecord[]>(initialData.puckPages || []);
   const [videos, setVideos] = useState<VideoTape[]>(initialData.videos);
   const [audioTracks, setAudioTracks] = useState<FlacRecording[]>(initialData.audio);
@@ -114,6 +112,7 @@ export default function AdminManagerClient({ initialData, onLocked }: AdminManag
   }, [toastMsg]);
 
   useEffect(() => {
+    document.documentElement.setAttribute('data-palette', 'tea-carbon');
     if (siteSettings.defaultContrast === 'dark') {
       document.documentElement.setAttribute('data-contrast', 'dark');
       document.documentElement.setAttribute('data-theme', 'dark');
@@ -213,19 +212,27 @@ export default function AdminManagerClient({ initialData, onLocked }: AdminManag
   };
 
   const totalCommentsCount = Object.values(commentsByItem).reduce((sum, list) => sum + list.length, 0);
-  const navTabs: { id: ManagerTab; label: string; Icon: React.ComponentType<{ className?: string }> }[] = [
+  const calendarPublic = Boolean(siteSettings.calendarEnabled);
+  const auctionsPublic = Boolean(siteSettings.auctionsEnabled);
+  const navTabs: {
+    id: ManagerTab;
+    label: string;
+    badge?: string;
+    Icon: React.ComponentType<{ className?: string }>;
+  }[] = [
     { id: 'puck', label: `01. Visual Studio (${puckPages.length})`, Icon: LayoutGrid },
     { id: 'theme', label: '02. Theme & Config', Icon: Palette },
     { id: 'media', label: '03. Media CRUD', Icon: Music },
     { id: 'timeline', label: `04. Timeline & Places (${timeline.length + remembered.length})`, Icon: Compass },
-    { id: 'calendar', label: `05. Calendar (${calendarEvents.length})`, Icon: Calendar },
-    { id: 'auctions', label: `06. Auctions (${auctions.length})`, Icon: Gavel },
+    { id: 'calendar', label: `05. Calendar (${calendarEvents.length})`, badge: calendarPublic ? undefined : '[HIDDEN]', Icon: Calendar },
+    { id: 'auctions', label: `06. Auctions (${auctions.length})`, badge: auctionsPublic ? undefined : '[HIDDEN]', Icon: Gavel },
     { id: 'csv', label: `07. Subscribers (${subscribers.length})`, Icon: Users },
     { id: 'ledger', label: `08. Cutover & Next Pass (${futureTasks.length})`, Icon: ClipboardList },
   ];
 
   return (
     <div className="min-h-screen pb-24">
+      <div className="scroll-edge-top" aria-hidden="true" />
       <header className="masthead">
         <div className="brand-wrap">
           <CheckCircle2 className="w-4 h-4 text-[var(--green-sold)] shrink-0" />
@@ -236,25 +243,23 @@ export default function AdminManagerClient({ initialData, onLocked }: AdminManag
           </span>
         </div>
         <div className="top-bar-actions">
-          <button
-            type="button"
-            className="btn-mechanical whitespace-nowrap shrink-0"
-            onClick={togglePalette}
-            title="Compare Tea & Carbon prototype against previous Obsidian palette"
-          >
-            {palette === 'tea-carbon' ? '[ TEA & CARBON ]' : '[ OBSIDIAN ]'}
-          </button>
           <Link href="/" prefetch={false} onClick={createBoundaryNavHandler('/')} className="typo-action"><ArrowLeft className="w-3.5 h-3.5" /><span>Archive</span></Link>
           <span className="text-[var(--mute)] font-mono text-xs" aria-hidden="true">·</span>
-          <button type="button" onClick={handleLogout} className="typo-action"><Lock className="w-3.5 h-3.5" /><span>Lock Session</span></button>
+          <button type="button" onClick={handleLogout} className="typo-action"><Lock className="w-3.5 h-3.5" /><span>Lock session</span></button>
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-5 sm:px-9 pt-7">
+      <main className="archive-fluid-shell pt-7">
         <nav aria-label="Manager Sections" className="admin-tab-strip mb-7">
-          {navTabs.map(({ id, label, Icon }) => (
+          {navTabs.map(({ id, label, badge, Icon }) => (
             <button key={id} type="button" className={`admin-tab-btn ${activeTab === id ? 'active' : ''}`} onClick={() => setActiveTab(id)}>
-              <Icon className="w-3.5 h-3.5" /><span>{label}</span>
+              <Icon className="w-3.5 h-3.5" />
+              <span>{label}</span>
+              {badge && (
+                <span className="font-mono text-[10px] opacity-75 ml-0.5">
+                  {badge}
+                </span>
+              )}
             </button>
           ))}
         </nav>
@@ -262,7 +267,7 @@ export default function AdminManagerClient({ initialData, onLocked }: AdminManag
         {/* ==================== 01. PUCK VISUAL STUDIO ==================== */}
         {activeTab === 'puck' && (
           <div className="flex flex-col gap-5 anim-in">
-            <section className="glass-panel p-5 sm:p-6 flex flex-col gap-4">
+            <section className="content-panel p-5 sm:p-6 flex flex-col gap-4">
               <div>
                 <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--accent)] m-0 mb-1">
                   Inline Archive Drop-Slots (Videos · Remembered · Auctions)
@@ -289,7 +294,7 @@ export default function AdminManagerClient({ initialData, onLocked }: AdminManag
                         </Link>
                         {count > 0 && (
                           <button type="button" onClick={() => handleDeleteOrClearPuck(slot.slug, true)} className="typo-action typo-action-danger">
-                            Clear Slot
+                            Clear slot
                           </button>
                         )}
                       </div>
@@ -299,7 +304,7 @@ export default function AdminManagerClient({ initialData, onLocked }: AdminManag
               </div>
             </section>
 
-            <section className="glass-panel p-5 sm:p-6 flex flex-col gap-4">
+            <section className="content-panel p-5 sm:p-6 flex flex-col gap-4">
               <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--accent)] m-0">
                 Create Standalone Zine / Landing Page (/p/[slug])
               </h2>
@@ -336,7 +341,7 @@ export default function AdminManagerClient({ initialData, onLocked }: AdminManag
                 </div>
                 <div className="sm:col-span-3 flex">
                   <button type="submit" className="btn-arch btn-cta-bright w-full py-2">
-                    <Plus className="w-3.5 h-3.5" /><span>Create Zine Page</span>
+                    <Plus className="w-3.5 h-3.5" /><span>Create zine page</span>
                   </button>
                 </div>
               </form>
@@ -390,44 +395,13 @@ export default function AdminManagerClient({ initialData, onLocked }: AdminManag
         {/* ==================== 02. THEME & SITE CONFIG ==================== */}
         {activeTab === 'theme' && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 anim-in">
-            <section className="glass-panel p-6 flex flex-col justify-between gap-5">
+            <section className="content-panel p-6 flex flex-col justify-between gap-5">
               <div>
                 <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--accent)] mb-1.5">
-                  Prototype Palette Preset
+                  Default Site Polarity (Tea &amp; Carbon)
                 </h2>
                 <p className="text-xs text-[var(--mute)] mb-3.5">
-                  Compare the new Tea &amp; Carbon liquid glass palette (default) directly against the previous Obsidian theme.
-                </p>
-                <div className="flex flex-wrap items-center gap-3 mb-5 pb-5 border-b border-[var(--glass-border)]">
-                  <button
-                    type="button"
-                    aria-pressed={palette === 'tea-carbon'}
-                    className={`btn-mechanical ${palette === 'tea-carbon' ? 'active' : ''}`}
-                    onClick={() => {
-                      setPalette('tea-carbon');
-                      showToast('Active palette: Tea & Carbon Prototype');
-                    }}
-                  >
-                    [ TEA &amp; CARBON · PROTOTYPE ]
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={palette === 'obsidian'}
-                    className={`btn-mechanical ${palette === 'obsidian' ? 'active' : ''}`}
-                    onClick={() => {
-                      setPalette('obsidian');
-                      showToast('Active palette: Obsidian (Previous)');
-                    }}
-                  >
-                    [ OBSIDIAN · PREVIOUS ]
-                  </button>
-                </div>
-
-                <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--accent)] mb-1.5">
-                  Default Site Polarity
-                </h2>
-                <p className="text-xs text-[var(--mute)] mb-3.5">
-                  Sets the initial surface posture for visitors arriving on the archive or standalone zines. Visitors can toggle light or dark mode in the masthead.
+                  Sets the initial surface posture for visitors arriving on the archive or standalone zines. Visitors can toggle Carbon Dark or Tea Green Light in the masthead.
                 </p>
                 <div className="flex flex-wrap items-center gap-3 mb-6 pb-5 border-b border-[var(--glass-border)]">
                   <button
@@ -437,15 +411,11 @@ export default function AdminManagerClient({ initialData, onLocked }: AdminManag
                     onClick={() =>
                       handleSaveSiteSettings(
                         { defaultContrast: 'dark' },
-                        palette === 'tea-carbon'
-                          ? 'Default polarity: Carbon Dark (#201D1D)'
-                          : 'Default polarity: Obsidian Dark (#0A0E16)'
+                        'Default polarity: Carbon Dark (#201D1D)'
                       )
                     }
                   >
-                    {palette === 'tea-carbon'
-                      ? '[ CARBON DARK · #201D1D ]'
-                      : '[ OBSIDIAN DARK · #0A0E16 ]'}
+                    Carbon dark · #201D1D
                   </button>
                   <button
                     type="button"
@@ -454,70 +424,45 @@ export default function AdminManagerClient({ initialData, onLocked }: AdminManag
                     onClick={() =>
                       handleSaveSiteSettings(
                         { defaultContrast: 'light' },
-                        palette === 'tea-carbon'
-                          ? 'Default polarity: Tea Green Light (#DBEDBF)'
-                          : 'Default polarity: Light Specular Glass'
+                        'Default polarity: Tea Green Light (#DBEDBF)'
                       )
                     }
                   >
-                    {palette === 'tea-carbon'
-                      ? '[ TEA GREEN LIGHT · #DBEDBF ]'
-                      : '[ LIGHT SPECULAR GLASS ]'}
+                    Tea green light · #DBEDBF
                   </button>
                 </div>
 
                 <h3 className="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--ink-primary)] m-0 mb-2.5">
-                  Active Design System Tokens
+                  Tea &amp; Carbon Design System Tokens
                 </h3>
-                {palette === 'tea-carbon' ? (
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
-                    {[
-                      { hex: '#DBEDBF', name: 'Tea Green', role: 'Dark CTA / Light Ground' },
-                      { hex: '#201D1D', name: 'Carbon Black', role: 'Dark Ground / Light Ink' },
-                      { hex: '#1E555C', name: 'Dark Teal', role: 'Light CTA / Glass Rim' },
-                      { hex: '#633F2C', name: 'Brown Bark', role: 'Warm Glass / Mono Meta' },
-                    ].map((swatch) => (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
+                  {[
+                    { hex: '#DBEDBF', name: 'Tea Green', role: 'Dark CTA / Light Ground' },
+                    { hex: '#201D1D', name: 'Carbon Black', role: 'Dark Ground / Light Ink' },
+                    { hex: '#1E555C', name: 'Dark Teal', role: 'Light CTA / Glass Rim' },
+                    { hex: '#633F2C', name: 'Brown Bark', role: 'Warm Glass / Mono Meta' },
+                  ].map((swatch) => (
+                    <div
+                      key={swatch.hex}
+                      className="rounded-[var(--r-xs)] border border-[var(--glass-border)] p-2 bg-[var(--glass-pill)]"
+                    >
                       <div
-                        key={swatch.hex}
-                        className="rounded-[var(--r-xs)] border border-[var(--glass-border)] p-2 bg-[var(--glass-pill)]"
-                      >
-                        <div
-                          className="h-6 w-full rounded-[3px] border border-black/15 mb-1.5"
-                          style={{ backgroundColor: swatch.hex }}
-                          aria-hidden="true"
-                        />
-                        <div className="font-mono text-[10px] font-bold text-[var(--ink-primary)] tabular-nums">
-                          {swatch.hex}
-                        </div>
-                        <div className="font-sans text-[11px] font-medium text-[var(--ink-body)]">
-                          {swatch.name}
-                        </div>
-                        <div className="font-mono text-[9px] text-[var(--ink-mono)] leading-tight mt-0.5">
-                          {swatch.role}
-                        </div>
+                        className="h-6 w-full rounded-[3px] border border-black/15 mb-1.5"
+                        style={{ backgroundColor: swatch.hex }}
+                        aria-hidden="true"
+                      />
+                      <div className="font-mono text-[10px] font-bold text-[var(--ink-primary)] tabular-nums">
+                        {swatch.hex}
                       </div>
-                    ))}
-                  </div>
-                ) : (
-                  <dl className="grid grid-cols-2 gap-3 text-xs mb-3">
-                    <div>
-                      <dt className="font-mono text-[10px] uppercase tracking-[0.05em] text-[var(--ink-mono)]">
-                        Tactical Primary Accent
-                      </dt>
-                      <dd className="m-0 mt-0.5 font-mono font-bold text-[var(--accent)]">
-                        #FF5900 · Safety Orange
-                      </dd>
+                      <div className="font-sans text-[11px] font-medium text-[var(--ink-body)]">
+                        {swatch.name}
+                      </div>
+                      <div className="font-mono text-[9px] text-[var(--ink-mono)] leading-tight mt-0.5">
+                        {swatch.role}
+                      </div>
                     </div>
-                    <div>
-                      <dt className="font-mono text-[10px] uppercase tracking-[0.05em] text-[var(--ink-mono)]">
-                        Canvas Base
-                      </dt>
-                      <dd className="m-0 mt-0.5 font-mono text-[var(--ink-primary)]">
-                        #0A0E16 · Obsidian
-                      </dd>
-                    </div>
-                  </dl>
-                )}
+                  ))}
+                </div>
                 <div className="text-xs">
                   <span className="font-mono text-[10px] uppercase tracking-[0.05em] text-[var(--ink-mono)]">
                     Typography Stack:{' '}
@@ -529,7 +474,7 @@ export default function AdminManagerClient({ initialData, onLocked }: AdminManag
               </div>
             </section>
 
-            <section className="glass-panel p-6 flex flex-col justify-between gap-4">
+            <section className="content-panel p-6 flex flex-col justify-between gap-4">
               <div className="flex flex-col gap-3.5">
                 <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--accent)] m-0">
                   Curator Submission Mailboxes
@@ -558,8 +503,102 @@ export default function AdminManagerClient({ initialData, onLocked }: AdminManag
                   })
                 }
               >
-                Save Mailbox Routing
+                Save mailbox routing
               </button>
+            </section>
+
+            {/* Public Feature Visibility Switches (Calendar & Auctions) */}
+            <section className="content-panel p-6 md:col-span-2 flex flex-col gap-4">
+              <div>
+                <h2 className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--accent)] m-0 mb-1">
+                  Public Archive Feature Visibility
+                </h2>
+                <p className="text-xs text-[var(--mute)] m-0">
+                  Control whether Calendar and Barter Art Market Auctions are visible to visitors. Both remain fully editable in Admin tabs 05 &amp; 06 while hidden publicly.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="adaptive-row-wrap rounded-[var(--r-sm)] border border-[var(--separator)] bg-[var(--bg-elevated)] p-4">
+                  <div className="adaptive-row gap-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2 mb-1">
+                        <span className="text-sm font-semibold text-[var(--ink-primary)]">
+                          Show Calendar on public archive
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[var(--ink-mono)]">
+                          {calendarPublic && (
+                            <span className="status-breathing-dot" aria-hidden="true" />
+                          )}
+                          <span>{calendarPublic ? '[PUBLIC]' : '[HIDDEN]'}</span>
+                        </span>
+                      </div>
+                      <p className="text-xs text-[var(--mute)] m-0 leading-relaxed">
+                        While hidden, Photos replaces Calendar in the mobile bottom bar and Calendar deep links fall back to Videos.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={calendarPublic}
+                      aria-label="Toggle public Calendar visibility"
+                      className="feature-toggle-switch shrink-0"
+                      onClick={() =>
+                        handleSaveSiteSettings(
+                          { calendarEnabled: !calendarPublic },
+                          !calendarPublic
+                            ? 'Calendar is now live on the public archive'
+                            : 'Calendar hidden from public visitors (still editable in Admin)'
+                        )
+                      }
+                    >
+                      <span className="feature-toggle-track">
+                        <span className="feature-toggle-thumb" />
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="adaptive-row-wrap rounded-[var(--r-sm)] border border-[var(--separator)] bg-[var(--bg-elevated)] p-4">
+                  <div className="adaptive-row gap-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2 mb-1">
+                        <span className="text-sm font-semibold text-[var(--ink-primary)]">
+                          Show Auctions (BAM) on public archive
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[var(--ink-mono)]">
+                          {auctionsPublic && (
+                            <span className="status-breathing-dot" aria-hidden="true" />
+                          )}
+                          <span>{auctionsPublic ? '[PUBLIC]' : '[HIDDEN]'}</span>
+                        </span>
+                      </div>
+                      <p className="text-xs text-[var(--mute)] m-0 leading-relaxed">
+                        While hidden, Barter Art Market auctions are omitted from public navigation and links while staying editable here.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={auctionsPublic}
+                      aria-label="Toggle public Auctions visibility"
+                      className="feature-toggle-switch shrink-0"
+                      onClick={() =>
+                        handleSaveSiteSettings(
+                          { auctionsEnabled: !auctionsPublic },
+                          !auctionsPublic
+                            ? 'Auctions (BAM) are now live on the public archive'
+                            : 'Auctions hidden from public visitors (still editable in Admin)'
+                        )
+                      }
+                    >
+                      <span className="feature-toggle-track">
+                        <span className="feature-toggle-thumb" />
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              </div>
             </section>
           </div>
         )}
@@ -590,7 +629,19 @@ export default function AdminManagerClient({ initialData, onLocked }: AdminManag
         )}
 
         {(activeTab === 'calendar' || activeTab === 'auctions') && (
-          <CalendarAuctionsPanel mode={activeTab} calendarEvents={calendarEvents} setCalendarEvents={setCalendarEvents} auctions={auctions} setAuctions={setAuctions} postAdminAction={postAdminAction} syncAuditLogs={syncAuditLogs} showToast={showToast} />
+          <CalendarAuctionsPanel
+            mode={activeTab}
+            calendarEvents={calendarEvents}
+            setCalendarEvents={setCalendarEvents}
+            auctions={auctions}
+            setAuctions={setAuctions}
+            calendarEnabled={calendarPublic}
+            auctionsEnabled={auctionsPublic}
+            onOpenVisibilityConfig={() => setActiveTab('theme')}
+            postAdminAction={postAdminAction}
+            syncAuditLogs={syncAuditLogs}
+            showToast={showToast}
+          />
         )}
 
         {(activeTab === 'csv' || activeTab === 'ledger') && (
@@ -615,7 +666,7 @@ export default function AdminManagerClient({ initialData, onLocked }: AdminManag
       </main>
 
       {toastMsg && (
-        <div role="status" className="fixed bottom-5 right-5 z-50 glass-panel px-4 py-2.5 font-mono text-xs font-semibold text-[var(--ink)] shadow-lg">
+        <div role="status" className="fixed bottom-5 right-5 z-50 liquid-glass rounded-full px-4 py-2.5 font-mono text-xs font-semibold text-[var(--ink)]">
           {toastMsg}
         </div>
       )}

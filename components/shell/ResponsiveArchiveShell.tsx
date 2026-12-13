@@ -6,6 +6,7 @@ import Link from 'next/link';
 import {
   ArrowUpRight,
   Calendar,
+  Camera,
   ChevronDown,
   ChevronUp,
   Clock,
@@ -13,6 +14,8 @@ import {
   Menu,
   MessageSquare,
   Music,
+  PanelLeftClose,
+  PanelLeftOpen,
   Play,
   ThumbsDown,
   ThumbsUp,
@@ -42,10 +45,10 @@ import {
 } from '@/lib/dal/adminClientSession';
 import LiquidGlassStage from '@/components/fx/LiquidGlassStage';
 import { sanitizeSafeHref } from '@/lib/security/sanitize';
-import {
-  useContrastPreference,
-  useThemePalette,
-} from '@/lib/theme/useContrastPreference';
+import { useContrastPreference } from '@/lib/theme/useContrastPreference';
+import { BrandHeaderButton } from '@/components/brand/BrandHeaderButton';
+import { useBrandContext } from '@/components/brand/BrandContextProvider';
+import { BamHeroMark } from '@/components/brand/BamHeroMark';
 
 export interface InitialArchiveDeepLink {
   itemId?: string;
@@ -138,13 +141,21 @@ export default function ResponsiveArchiveShell({
   const [contrast, toggleContrast] = useContrastPreference(
     siteSettings.defaultContrast
   );
-  const [palette, togglePalette] = useThemePalette('tea-carbon');
+  const { activeBrand, setBrandFromRoute } = useBrandContext();
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+  const [tabletRailCollapsed, setTabletRailCollapsed] = useState(true);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [copiedLinkKey, setCopiedLinkKey] = useState<string | null>(null);
   const [expandedMemorialIds, setExpandedMemorialIds] = useState<
     Record<string, boolean>
   >({});
+  const [expandedAuctionIds, setExpandedAuctionIds] = useState<
+    Record<string, boolean>
+  >({});
+
+  // Public feature visibility flags controlled from Admin Theme & Config
+  const calendarEnabled = Boolean(siteSettings.calendarEnabled);
+  const auctionsEnabled = Boolean(siteSettings.auctionsEnabled);
 
   // Public archive datasets
   const [videos] = useState(initialPayload.videos);
@@ -316,6 +327,23 @@ export default function ResponsiveArchiveShell({
     return () => clearTimeout(t);
   }, [copiedLinkKey]);
 
+  // Sync modular brand context (GVL plain text vs BAM animated skull mark) with active tab & focused calendar show tags
+  const focusedCalendarShow =
+    activeTab === 'calendar' && calActiveEventId
+      ? calendarEvents.find((ev) => ev.id === calActiveEventId)
+      : undefined;
+  const focusedCalendarTagsKey = focusedCalendarShow?.tags?.join('|') || '';
+
+  useEffect(() => {
+    const tags = focusedCalendarTagsKey
+      ? focusedCalendarTagsKey.split('|')
+      : undefined;
+    setBrandFromRoute({
+      tab: activeTab,
+      tags,
+    });
+  }, [activeTab, focusedCalendarTagsKey, setBrandFromRoute]);
+
   // Scroll deep-linked Photo, Memorial, Artist, or Auction card smoothly into view on initial load
   const initialSpotlightScrolledRef = React.useRef(false);
   useEffect(() => {
@@ -469,7 +497,14 @@ export default function ResponsiveArchiveShell({
         if (!data) return;
         setAdminAuth(Boolean(data.authenticated));
         if (data.siteSettings) {
-          setSiteSettings(data.siteSettings);
+          const nextSettings = data.siteSettings as AdminSiteSettings;
+          setSiteSettings(nextSettings);
+          setActiveTab((cur) =>
+            (cur === 'calendar' && !nextSettings.calendarEnabled) ||
+            (cur === 'auction' && !nextSettings.auctionsEnabled)
+              ? 'videos'
+              : cur
+          );
         }
       })
       .catch(() => {
@@ -542,12 +577,17 @@ export default function ResponsiveArchiveShell({
   }, [dockOpen, activeTab]);
 
   const switchSection = (next: PublicArchiveSection) => {
+    const safeNext: PublicArchiveSection =
+      (next === 'calendar' && !calendarEnabled) ||
+      (next === 'auction' && !auctionsEnabled)
+        ? 'videos'
+        : next;
     setMobileMoreOpen(false);
-    if (next !== activeTab) {
+    if (safeNext !== activeTab) {
       setSpotlightItemId(null);
     }
     runViewTransition(() => {
-      setActiveTab(next);
+      setActiveTab(safeNext);
     });
   };
 
@@ -828,7 +868,7 @@ export default function ResponsiveArchiveShell({
           </div>
           <div className="field-group sm:col-span-7">
             <label htmlFor={`vid-note-text-${itemId}`} className="field-label">
-              Scene or Timestamp Note
+              Scene or timestamp note
             </label>
             <input
               id={`vid-note-text-${itemId}`}
@@ -841,7 +881,7 @@ export default function ResponsiveArchiveShell({
           </div>
           <div className="sm:col-span-2 flex">
             <button type="submit" className="btn-arch btn-cta-bright w-full py-2">
-              Post Note
+              Post note
             </button>
           </div>
         </form>
@@ -1023,12 +1063,55 @@ export default function ResponsiveArchiveShell({
     )
   );
 
-  const primaryMobileTabs: PublicArchiveSection[] = [
-    'videos',
-    'audio',
-    'calendar',
-    'timeline',
+  const visibleSections: {
+    id: PublicArchiveSection;
+    label: string;
+    count: number;
+  }[] = [
+    { id: 'videos', label: 'Videos', count: videos.length },
+    { id: 'audio', label: 'Audio (FLAC)', count: audioTracks.length },
+    { id: 'photos', label: 'Photos', count: photos.length },
+    { id: 'artists', label: 'Artists', count: artists.length },
+    ...(calendarEnabled
+      ? [
+          {
+            id: 'calendar' as const,
+            label: 'Calendar',
+            count: calendarEvents.length,
+          },
+        ]
+      : []),
+    { id: 'timeline', label: 'Timeline', count: timelineEras.length },
+    {
+      id: 'remembered',
+      label: 'Remembered',
+      count: rememberedPlaces.length,
+    },
+    ...(auctionsEnabled
+      ? [
+          {
+            id: 'auction' as const,
+            label: 'Auctions',
+            count: auctions.length,
+          },
+        ]
+      : []),
   ];
+
+  const totalSectionsStr = String(visibleSections.length).padStart(2, '0');
+  const formatSectionCoord = (id: PublicArchiveSection): string => {
+    const idx = visibleSections.findIndex((s) => s.id === id);
+    const num = String(Math.max(1, idx + 1)).padStart(2, '0');
+    return `${num} / ${totalSectionsStr}`;
+  };
+
+  const primaryMobileTabs: PublicArchiveSection[] = calendarEnabled
+    ? ['videos', 'audio', 'calendar', 'timeline']
+    : ['videos', 'audio', 'photos', 'timeline'];
+
+  const mobileMoreSections = visibleSections.filter(
+    (s) => !primaryMobileTabs.includes(s.id)
+  );
 
   const renderInlinePuckSlot = (slotSlug: string) => {
     const slot = puckPages.find((p) => p.slug === slotSlug);
@@ -1081,177 +1164,94 @@ export default function ResponsiveArchiveShell({
           />
         )}
 
+      {/* Non-interactive soft scroll-edge feather under floating masthead */}
+      <div className="scroll-edge-top" aria-hidden="true" />
+
       {/* ==================== CLEAN 2-ZONE CYBER-EDITORIAL MASTHEAD ==================== */}
       <header className="masthead">
         <div className="brand-wrap">
-          <h1 className="brand-title whitespace-nowrap">
-            Greenville DIY Archive
-          </h1>
+          <BrandHeaderButton
+            onHomeClick={() => {
+              if (activeBrand === 'gvl' && activeTab !== 'videos') {
+                switchSection('videos');
+              }
+              if (typeof window !== 'undefined') {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
+            }}
+          />
         </div>
 
         <div className="top-bar-actions">
           <button
             type="button"
             className="btn-mechanical whitespace-nowrap shrink-0"
-            onClick={togglePalette}
-            title="Compare Tea & Carbon prototype against previous Obsidian palette"
+            onClick={toggleContrast}
             aria-label={
-              palette === 'tea-carbon'
-                ? 'Switch palette preset from Tea & Carbon to Obsidian'
-                : 'Switch palette preset from Obsidian to Tea & Carbon'
+              contrast === 'dark'
+                ? 'Switch to Tea Green Light theme'
+                : 'Switch to Carbon Dark theme'
             }
           >
-            {palette === 'tea-carbon' ? '[ TEA & CARBON ]' : '[ OBSIDIAN ]'}
-          </button>
-          <button
-            type="button"
-            className="btn-mechanical whitespace-nowrap shrink-0"
-            onClick={toggleContrast}
-          >
-            {palette === 'tea-carbon'
-              ? contrast === 'dark'
-                ? '[ TEA LIGHT ]'
-                : '[ CARBON DARK ]'
-              : contrast === 'dark'
-              ? '[ LIGHT MODE ]'
-              : '[ OBSIDIAN MODE ]'}
+            {contrast === 'dark' ? 'Tea light' : 'Carbon dark'}
           </button>
         </div>
       </header>
 
-      {/* ==================== DESKTOP 2-COLUMN SHELL ==================== */}
-      <div className="shell-grid">
-        {/* Desktop Specular Frosted Left Index Rail (01–08 Coordinates) + Subtle Bottom Admin Link */}
+      {/* ==================== DESKTOP 2-COLUMN SHELL (TABLET COLLAPSIBLE RAIL) ==================== */}
+      <div
+        className={`shell-grid ${
+          tabletRailCollapsed ? 'is-tablet-collapsed' : ''
+        }`}
+      >
+        {/* Desktop Specular Frosted Left Index Rail + Subtle Bottom Admin Link */}
         <aside className="left-rail" aria-label="Archive Navigation">
           <div>
-            <div className="rail-label">Index · 01–08</div>
+            <div className="flex items-center justify-between gap-2">
+              <div className="rail-label tabular-nums">
+                Index · 01–{totalSectionsStr}
+              </div>
+              <button
+                type="button"
+                className="tablet-rail-toggle"
+                aria-expanded={!tabletRailCollapsed}
+                aria-label={
+                  tabletRailCollapsed
+                    ? 'Expand archive navigation rail'
+                    : 'Collapse archive navigation rail'
+                }
+                onClick={() => setTabletRailCollapsed((c) => !c)}
+              >
+                {tabletRailCollapsed ? (
+                  <PanelLeftOpen className="w-4 h-4" />
+                ) : (
+                  <PanelLeftClose className="w-4 h-4" />
+                )}
+              </button>
+            </div>
             <ul className="nav-list">
-              <li>
-                <button
-                  type="button"
-                  className="nav-btn"
-                  aria-current={activeTab === 'videos' ? 'page' : undefined}
-                  onClick={() => switchSection('videos')}
-                >
-                  <span className="inline-flex items-center gap-2.5 min-w-0">
-                    <span className="nav-idx">01</span>
-                    <span className="truncate">Videos</span>
-                  </span>
-                  <span className="nav-cnt tabular-nums">{videos.length}</span>
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  className="nav-btn"
-                  aria-current={activeTab === 'audio' ? 'page' : undefined}
-                  onClick={() => switchSection('audio')}
-                >
-                  <span className="inline-flex items-center gap-2.5 min-w-0">
-                    <span className="nav-idx">02</span>
-                    <span className="truncate">Audio (FLAC)</span>
-                  </span>
-                  <span className="nav-cnt tabular-nums">
-                    {audioTracks.length}
-                  </span>
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  className="nav-btn"
-                  aria-current={activeTab === 'photos' ? 'page' : undefined}
-                  onClick={() => switchSection('photos')}
-                >
-                  <span className="inline-flex items-center gap-2.5 min-w-0">
-                    <span className="nav-idx">03</span>
-                    <span className="truncate">Photos</span>
-                  </span>
-                  <span className="nav-cnt tabular-nums">{photos.length}</span>
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  className="nav-btn"
-                  aria-current={activeTab === 'artists' ? 'page' : undefined}
-                  onClick={() => switchSection('artists')}
-                >
-                  <span className="inline-flex items-center gap-2.5 min-w-0">
-                    <span className="nav-idx">04</span>
-                    <span className="truncate">Artists</span>
-                  </span>
-                  <span className="nav-cnt tabular-nums">{artists.length}</span>
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  className="nav-btn"
-                  aria-current={activeTab === 'calendar' ? 'page' : undefined}
-                  onClick={() => switchSection('calendar')}
-                >
-                  <span className="inline-flex items-center gap-2.5 min-w-0">
-                    <span className="nav-idx">05</span>
-                    <span className="truncate">Calendar</span>
-                  </span>
-                  <span className="nav-cnt tabular-nums">
-                    {calendarEvents.length}
-                  </span>
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  className="nav-btn"
-                  aria-current={activeTab === 'timeline' ? 'page' : undefined}
-                  onClick={() => switchSection('timeline')}
-                >
-                  <span className="inline-flex items-center gap-2.5 min-w-0">
-                    <span className="nav-idx">06</span>
-                    <span className="truncate">Timeline</span>
-                  </span>
-                  <span className="nav-cnt tabular-nums">
-                    {timelineEras.length}
-                  </span>
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  className="nav-btn"
-                  aria-current={activeTab === 'remembered' ? 'page' : undefined}
-                  onClick={() => switchSection('remembered')}
-                >
-                  <span className="inline-flex items-center gap-2.5 min-w-0">
-                    <span className="nav-idx">07</span>
-                    <span className="truncate">Remembered</span>
-                  </span>
-                  <span className="nav-cnt tabular-nums">
-                    {rememberedPlaces.length}
-                  </span>
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  className="nav-btn"
-                  aria-current={activeTab === 'auction' ? 'page' : undefined}
-                  onClick={() => switchSection('auction')}
-                >
-                  <span className="inline-flex items-center gap-2.5 min-w-0">
-                    <span className="nav-idx">08</span>
-                    <span className="truncate">Auctions</span>
-                  </span>
-                  <span className="nav-cnt tabular-nums">
-                    {auctions.length}
-                  </span>
-                </button>
-              </li>
+              {visibleSections.map((sec, idx) => (
+                <li key={sec.id}>
+                  <button
+                    type="button"
+                    className="nav-btn"
+                    aria-current={activeTab === sec.id ? 'page' : undefined}
+                    onClick={() => switchSection(sec.id)}
+                  >
+                    <span className="inline-flex items-center gap-2.5 min-w-0">
+                      <span className="nav-idx tabular-nums">
+                        {String(idx + 1).padStart(2, '0')}
+                      </span>
+                      <span className="truncate nav-item-text">{sec.label}</span>
+                    </span>
+                    <span className="nav-cnt tabular-nums">{sec.count}</span>
+                  </button>
+                </li>
+              ))}
             </ul>
           </div>
 
-          <div className="border-t border-[var(--grid-hairline-strong)]">
+          <div className="border-t border-[var(--separator)]">
             <Link
               href="/admin"
               prefetch={false}
@@ -1259,10 +1259,12 @@ export default function ResponsiveArchiveShell({
               className="nav-btn text-xs text-[var(--ink-mono)] hover:text-[var(--ink-primary)]"
             >
               <span className="inline-flex items-center gap-2">
-                <Lock className="w-3 h-3 text-[var(--accent)]" />
-                <span>{isCuratorUnlocked ? 'Admin · Unlocked' : 'Admin'}</span>
+                <Lock className="w-3 h-3 text-[var(--accent)] shrink-0" />
+                <span className="rail-admin-label">
+                  {isCuratorUnlocked ? 'Admin · Unlocked' : 'Admin'}
+                </span>
               </span>
-              <ArrowUpRight className="w-3 h-3 text-[var(--ink-mono)]" />
+              <ArrowUpRight className="w-3 h-3 text-[var(--ink-mono)] rail-admin-label" />
             </Link>
           </div>
         </aside>
@@ -1276,8 +1278,8 @@ export default function ResponsiveArchiveShell({
 
               <div className="sec-head">
                 <div>
-                  <div className="sec-kicker">
-                    01 / 08 · Unlisted DIY Tapes &amp; Skate Parts
+                  <div className="sec-kicker tabular-nums">
+                    {formatSectionCoord('videos')} · Unlisted DIY Tapes &amp; Skate Parts
                   </div>
                   <h2 className="sec-title">Videos</h2>
                 </div>
@@ -1297,16 +1299,9 @@ export default function ResponsiveArchiveShell({
               )}
 
               {activeVideo && (
-                <LiquidGlassStage
-                  radius={12}
-                  bezel={18}
-                  thickness={14}
-                  specular={0.74}
-                  className="mb-6"
-                  contentClassName="p-5 sm:p-6"
-                >
+                <section className="content-panel mb-6 p-5 sm:p-6">
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                    <div className="lg:col-span-7 relative aspect-video bg-black border border-[var(--grid-hairline-strong)] overflow-hidden">
+                    <div className="lg:col-span-7 relative aspect-video bg-black border border-[var(--separator)] rounded-[var(--radius-card-inner)] overflow-hidden">
                       {vidLiveEmbedMode ? (
                         <iframe
                           title={activeVideo.title}
@@ -1334,7 +1329,7 @@ export default function ResponsiveArchiveShell({
                               onClick={() => setVidLiveEmbedMode(true)}
                             >
                               <Play className="w-3 h-3 fill-current" />
-                              <span>Play Tape</span>
+                              <span>Play tape</span>
                             </button>
                           </div>
                         </>
@@ -1342,50 +1337,52 @@ export default function ResponsiveArchiveShell({
                     </div>
 
                     <div className="lg:col-span-5 flex flex-col justify-between gap-3">
-                      <div className="flex justify-between items-start gap-2">
-                        <div className="min-w-0">
-                          <div className="font-mono text-xs text-[var(--mute)] mb-1 tabular-nums">
-                            {activeVideo.venue} · {activeVideo.recordedDate} ·{' '}
-                            {activeVideo.filmer}
+                      <div className="adaptive-row-wrap">
+                        <div className="adaptive-row items-start gap-2">
+                          <div className="min-w-0">
+                            <div className="font-mono text-xs text-[var(--mute)] mb-1 tabular-nums">
+                              {activeVideo.venue} · {activeVideo.recordedDate} ·{' '}
+                              {activeVideo.filmer}
+                            </div>
+                            <h3 className="plate-title m-0 text-base sm:text-lg text-balance">
+                              {activeVideo.title}
+                            </h3>
                           </div>
-                          <h3 className="plate-title m-0 text-base sm:text-lg text-balance">
-                            {activeVideo.title}
-                          </h3>
-                        </div>
-                        <div className="inline-flex items-center gap-2 shrink-0">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              void copyShareLink({
-                                tab: 'videos',
-                                item: activeVideo.id,
-                                t: vidSeekSeconds > 0 ? vidSeekSeconds : undefined,
-                                key: `vid-stage:${activeVideo.id}`,
-                              })
-                            }
-                            className={`btn-arch !py-1 !px-2.5 !text-[10.5px] font-mono tabular-nums whitespace-nowrap ${
-                              copiedLinkKey === `vid-stage:${activeVideo.id}`
-                                ? 'active'
-                                : ''
-                            }`}
-                          >
-                            {copiedLinkKey === `vid-stage:${activeVideo.id}`
-                              ? '[ COPIED ]'
-                              : '[ COPY LINK ]'}
-                          </button>
-                          {vidLiveEmbedMode && (
+                          <div className="inline-flex items-center gap-2 shrink-0">
                             <button
                               type="button"
-                              className="typo-action shrink-0"
-                              onClick={() => setVidLiveEmbedMode(false)}
+                              onClick={() =>
+                                void copyShareLink({
+                                  tab: 'videos',
+                                  item: activeVideo.id,
+                                  t: vidSeekSeconds > 0 ? vidSeekSeconds : undefined,
+                                  key: `vid-stage:${activeVideo.id}`,
+                                })
+                              }
+                              className={`btn-arch hit-target-compact !py-1.5 !px-3 !text-xs font-mono tabular-nums whitespace-nowrap ${
+                                copiedLinkKey === `vid-stage:${activeVideo.id}`
+                                  ? 'active'
+                                  : ''
+                              }`}
                             >
-                              Poster
+                              {copiedLinkKey === `vid-stage:${activeVideo.id}`
+                                ? 'Copied'
+                                : 'Copy link'}
                             </button>
-                          )}
+                            {vidLiveEmbedMode && (
+                              <button
+                                type="button"
+                                className="typo-action shrink-0"
+                                onClick={() => setVidLiveEmbedMode(false)}
+                              >
+                                Poster
+                              </button>
+                            )}
+                          </div>
                         </div>
                       </div>
 
-                      <div className="flex flex-col mt-1 border-t border-[var(--glass-border)]">
+                      <div className="flex flex-col mt-1 border-t border-[var(--separator)]">
                         {activeVideo.timestamps.map((ts) => {
                           const isCurrent = vidSeekSeconds === ts.sec;
                           const rowKey = `vid-ts:${activeVideo.id}:${ts.sec}`;
@@ -1425,13 +1422,13 @@ export default function ResponsiveArchiveShell({
                                     key: rowKey,
                                   });
                                 }}
-                                className={`btn-arch !py-0.5 !px-2 !text-[10px] font-mono tabular-nums whitespace-nowrap shrink-0 ${
+                                className={`btn-arch hit-target-compact !py-1 !px-2.5 !text-[11px] font-mono tabular-nums whitespace-nowrap shrink-0 ${
                                   copiedLinkKey === rowKey ? 'active' : ''
                                 }`}
                               >
                                 {copiedLinkKey === rowKey
-                                  ? '[ COPIED ]'
-                                  : '[ COPY LINK ]'}
+                                  ? 'Copied'
+                                  : 'Copy link'}
                               </button>
                             </div>
                           );
@@ -1457,7 +1454,7 @@ export default function ResponsiveArchiveShell({
                   </div>
 
                   {renderCollapsibleVideoNotes(activeVideo.id)}
-                </LiquidGlassStage>
+                </section>
               )}
 
               <div className="brutal-grid">
@@ -1543,6 +1540,7 @@ export default function ResponsiveArchiveShell({
               onReplyComment={replyCommentApi}
               onCopyShareLink={(p) => void copyShareLink(p)}
               copiedLinkKey={copiedLinkKey}
+              sectionKicker={`${formatSectionCoord('audio')} · 24-Bit / 48kHz Master Tapes`}
               searchSlot={renderSearchAndTags(
                 'audio',
                 'Filter Lossless Recordings by Band or Venue',
@@ -1560,20 +1558,22 @@ export default function ResponsiveArchiveShell({
           {/* ==================== 3. PHOTOS VIEW (FLUSH 3:2 35MM CONTACT SHEET) ==================== */}
           {activeTab === 'photos' && (
             <div>
-              <div className="sec-head">
-                <div>
-                  <div className="sec-kicker">
-                    03 / 08 · 35mm Contact Sheet &amp; Darkroom Scans
+              <div className="adaptive-row-wrap">
+                <div className="sec-head adaptive-row">
+                  <div>
+                    <div className="sec-kicker tabular-nums">
+                      {formatSectionCoord('photos')} · 35mm Contact Sheet &amp; Darkroom Scans
+                    </div>
+                    <h2 className="sec-title">Photos</h2>
                   </div>
-                  <h2 className="sec-title">Photos</h2>
+                  <a
+                    href={`mailto:${siteSettings.archiveSubmissionEmail}?subject=DIY%20Photo%20Scans`}
+                    className="typo-action typo-action-accent"
+                  >
+                    <span>Submit scans</span>
+                    <ArrowUpRight className="w-3.5 h-3.5" />
+                  </a>
                 </div>
-                <a
-                  href={`mailto:${siteSettings.archiveSubmissionEmail}?subject=DIY%20Photo%20Scans`}
-                  className="typo-action typo-action-accent"
-                >
-                  <span>+ Submit Scans</span>
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                </a>
               </div>
               {renderSearchAndTags(
                 'photos',
@@ -1606,29 +1606,31 @@ export default function ResponsiveArchiveShell({
                           {String(pIdx + 1).padStart(2, '0')} · {p.venue} ·{' '}
                           {p.year} · {p.photographer}
                         </div>
-                        <div className="flex items-end justify-between gap-2">
-                          <h3 className="plate-title m-0 text-sm sm:text-[15px] leading-snug text-balance">
-                            {p.title}
-                          </h3>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSpotlightItemId(p.id);
-                              void copyShareLink({
-                                tab: 'photos',
-                                item: p.id,
-                                key: copyKey,
-                              });
-                            }}
-                            className={`btn-arch !py-1 !px-2 !text-[10px] font-mono tabular-nums whitespace-nowrap shrink-0 ${
-                              copiedLinkKey === copyKey ? 'active' : ''
-                            }`}
-                          >
-                            {copiedLinkKey === copyKey
-                              ? '[ COPIED ]'
-                              : '[ COPY LINK ]'}
-                          </button>
+                        <div className="adaptive-row-wrap">
+                          <div className="adaptive-row items-end gap-2">
+                            <h3 className="plate-title m-0 text-sm sm:text-[15px] leading-snug text-balance">
+                              {p.title}
+                            </h3>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSpotlightItemId(p.id);
+                                void copyShareLink({
+                                  tab: 'photos',
+                                  item: p.id,
+                                  key: copyKey,
+                                });
+                              }}
+                              className={`btn-arch hit-target-compact !py-1 !px-2.5 !text-[11px] font-mono tabular-nums whitespace-nowrap shrink-0 ${
+                                copiedLinkKey === copyKey ? 'active' : ''
+                              }`}
+                            >
+                              {copiedLinkKey === copyKey
+                                ? 'Copied'
+                                : 'Copy link'}
+                            </button>
+                          </div>
                         </div>
                       </div>
                     </article>
@@ -1643,8 +1645,8 @@ export default function ResponsiveArchiveShell({
             <div>
               <div className="sec-head">
                 <div>
-                  <div className="sec-kicker">
-                    04 / 08 · Upstate Bands, Photographers &amp; Collectives
+                  <div className="sec-kicker tabular-nums">
+                    {formatSectionCoord('artists')} · Upstate Bands, Photographers &amp; Collectives
                   </div>
                   <h2 className="sec-title">Artists</h2>
                 </div>
@@ -1703,11 +1705,12 @@ export default function ResponsiveArchiveShell({
             </div>
           )}
 
-          {/* ==================== 5. CALENDAR VIEW ==================== */}
-          {activeTab === 'calendar' && (
+          {/* ==================== 5. CALENDAR VIEW (ADMIN-CONTROLLED) ==================== */}
+          {activeTab === 'calendar' && calendarEnabled && (
             <MonthFlyerCalendar
               events={calendarEvents}
               submissionEmail={siteSettings.calendarSubmissionEmail}
+              sectionKicker={`${formatSectionCoord('calendar')} · Monthly Upstate Show Flyers`}
               initialMonthKey={
                 initialSection === 'calendar'
                   ? initialDeepLink?.monthKey
@@ -1737,24 +1740,26 @@ export default function ResponsiveArchiveShell({
             <div>
               {renderInlinePuckSlot('slot:remembered-top')}
 
-              <div className="sec-head">
-                <div>
-                  <div className="sec-kicker">
-                    07 / 08 · Closed Venues &amp; Skate Foundations
+              <div className="adaptive-row-wrap">
+                <div className="sec-head adaptive-row">
+                  <div>
+                    <div className="sec-kicker tabular-nums">
+                      {formatSectionCoord('remembered')} · Closed Venues &amp; Skate Foundations
+                    </div>
+                    <h2 className="sec-title">Places to Remember</h2>
                   </div>
-                  <h2 className="sec-title">Places to Remember</h2>
+                  <button
+                    type="button"
+                    className="typo-action typo-action-accent tabular-nums"
+                    onClick={() =>
+                      setRememberSort((s) => (s === 'desc' ? 'asc' : 'desc'))
+                    }
+                  >
+                    {rememberSort === 'desc'
+                      ? 'Newest closed ↓'
+                      : 'Oldest closed ↑'}
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  className="typo-action typo-action-accent tabular-nums"
-                  onClick={() =>
-                    setRememberSort((s) => (s === 'desc' ? 'asc' : 'desc'))
-                  }
-                >
-                  {rememberSort === 'desc'
-                    ? 'Newest Closed ↓'
-                    : 'Oldest Closed ↑'}
-                </button>
               </div>
               {renderSearchAndTags(
                 'remembered',
@@ -1807,27 +1812,27 @@ export default function ResponsiveArchiveShell({
                           </p>
 
                           {isExpanded && (
-                            <div className="mt-4 pt-3 border-t border-[var(--grid-hairline)] anim-in">
+                            <div className="tucked-recess mt-4 anim-in">
                               <dl className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                                 <div>
-                                  <dt className="font-mono text-[10px] uppercase tracking-[0.05em] text-[var(--ink-mono)]">
-                                    Status &amp; Closure
+                                  <dt className="font-mono text-[11px] font-medium text-[var(--ink-mono)]">
+                                    Status &amp; closure
                                   </dt>
                                   <dd className="m-0 mt-0.5 font-sans font-medium text-[var(--ink-primary)]">
                                     {p.closedDisplayLabel}
                                   </dd>
                                 </div>
                                 <div>
-                                  <dt className="font-mono text-[10px] uppercase tracking-[0.05em] text-[var(--ink-mono)]">
-                                    Corridor / Address
+                                  <dt className="font-mono text-[11px] font-medium text-[var(--ink-mono)]">
+                                    Corridor / address
                                   </dt>
                                   <dd className="m-0 mt-0.5 font-sans font-medium text-[var(--ink-primary)]">
                                     {p.location}
                                   </dd>
                                 </div>
                                 <div>
-                                  <dt className="font-mono text-[10px] uppercase tracking-[0.05em] text-[var(--ink-mono)]">
-                                    Catalog Index
+                                  <dt className="font-mono text-[11px] font-medium text-[var(--ink-mono)]">
+                                    Catalog index
                                   </dt>
                                   <dd className="m-0 mt-0.5 font-mono text-[11px] text-[var(--ink-mono)]">
                                     {p.tags.map((t) => `#${t}`).join(' · ')}
@@ -1845,7 +1850,7 @@ export default function ResponsiveArchiveShell({
                                   onClick={(e) => e.stopPropagation()}
                                   className="typo-action typo-action-accent"
                                 >
-                                  <span>+ Contribute Oral History</span>
+                                  <span>Contribute oral history</span>
                                   <ArrowUpRight className="w-3.5 h-3.5" />
                                 </a>
                               </div>
@@ -1868,11 +1873,16 @@ export default function ResponsiveArchiveShell({
                                   [p.id]: !prev[p.id],
                                 }));
                               }}
-                              className={`btn-mechanical !py-1 !px-2.5 !text-[10.5px] ${
+                              className={`btn-mechanical hit-target-compact !py-1.5 !px-3 !text-xs ${
                                 isExpanded ? 'active' : ''
                               }`}
                             >
-                              {isExpanded ? '[ COLLAPSE LOG ]' : '[ EXPAND LOG ]'}
+                              <span>{isExpanded ? 'Hide log' : 'Expand log'}</span>
+                              <ChevronDown
+                                className={`w-3.5 h-3.5 tucked-chevron ${
+                                  isExpanded ? 'is-open' : ''
+                                }`}
+                              />
                             </button>
                             <button
                               type="button"
@@ -1885,13 +1895,11 @@ export default function ResponsiveArchiveShell({
                                   key: copyKey,
                                 });
                               }}
-                              className={`btn-mechanical !py-1 !px-2.5 !text-[10.5px] ${
+                              className={`btn-mechanical hit-target-compact !py-1.5 !px-3 !text-xs ${
                                 copiedLinkKey === copyKey ? 'active' : ''
                               }`}
                             >
-                              {copiedLinkKey === copyKey
-                                ? '[ COPIED ]'
-                                : '[ COPY LINK ]'}
+                              {copiedLinkKey === copyKey ? 'Copied' : 'Copy link'}
                             </button>
                           </div>
                         </footer>
@@ -1903,40 +1911,45 @@ export default function ResponsiveArchiveShell({
             </div>
           )}
 
-          {/* ==================== 8. MONTHLY AUCTIONS (THE BARTER MARKET) ==================== */}
-          {activeTab === 'auction' && (
+          {/* ==================== 8. MONTHLY AUCTIONS (THE BARTER MARKET — ADMIN-CONTROLLED) ==================== */}
+          {activeTab === 'auction' && auctionsEnabled && (
             <div>
               {renderInlinePuckSlot('slot:auctions-top')}
 
-              <div className="sec-head">
-                <div>
-                  <div className="sec-kicker">
-                    08 / 08 · The Barter Market · 0% Platform Cut
+              <div className="adaptive-row-wrap">
+                <div className="sec-head adaptive-row">
+                  <div className="flex items-center gap-4 min-w-0">
+                    <BamHeroMark />
+                    <div className="min-w-0">
+                      <div className="sec-kicker tabular-nums">
+                        {formatSectionCoord('auction')} · Barter Art Market · 0% Platform Cut
+                      </div>
+                      <h2 className="sec-title">Auctions</h2>
+                    </div>
                   </div>
-                  <h2 className="sec-title">Auctions</h2>
+                  {(() => {
+                    const safeListWorkHref = sanitizeSafeHref(
+                      `mailto:${String(siteSettings.auctionSubmissionEmail || '').trim()}?subject=Artist%20Auction%20Submission`
+                    );
+                    return safeListWorkHref ? (
+                      <a
+                        href={safeListWorkHref}
+                        className="typo-action typo-action-accent"
+                      >
+                        <span>List work</span>
+                        <ArrowUpRight className="w-3.5 h-3.5" />
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled
+                        className="typo-action opacity-50 cursor-not-allowed select-none"
+                      >
+                        List work
+                      </button>
+                    );
+                  })()}
                 </div>
-                {(() => {
-                  const safeListWorkHref = sanitizeSafeHref(
-                    `mailto:${String(siteSettings.auctionSubmissionEmail || '').trim()}?subject=Artist%20Auction%20Submission`
-                  );
-                  return safeListWorkHref ? (
-                    <a
-                      href={safeListWorkHref}
-                      className="typo-action typo-action-accent"
-                    >
-                      <span>+ List Work</span>
-                      <ArrowUpRight className="w-3.5 h-3.5" />
-                    </a>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled
-                      className="typo-action opacity-50 cursor-not-allowed select-none"
-                    >
-                      + List Work
-                    </button>
-                  );
-                })()}
               </div>
               {renderSearchAndTags(
                 'auction',
@@ -1949,6 +1962,7 @@ export default function ResponsiveArchiveShell({
                   const isExternalIg =
                     safeIgHref !== null && /^https?:\/\//i.test(safeIgHref);
                   const isSpot = spotlightItemId === a.id;
+                  const isLotDetailsOpen = Boolean(expandedAuctionIds[a.id]);
                   const copyKey = `auc:${a.id}`;
 
                   const mediaAndHeading = (
@@ -1963,11 +1977,17 @@ export default function ResponsiveArchiveShell({
                           loading="lazy"
                         />
                         <span
-                          className={`plate-corner-scrim ${
+                          className={`plate-corner-scrim inline-flex items-center gap-1.5 ${
                             a.sold ? 'is-sold' : 'is-live'
                           }`}
                         >
-                          {a.sold ? 'SOLD' : 'LIVE · 0% FEE'}
+                          {!a.sold && (
+                            <span
+                              className="status-breathing-dot"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span>{a.sold ? 'SOLD' : 'LIVE · 0% FEE'}</span>
                         </span>
                       </div>
                       <div className="px-4 pt-3.5 pb-2">
@@ -2005,47 +2025,93 @@ export default function ResponsiveArchiveShell({
                         </div>
                       )}
 
-                      <div className="px-4 pb-3.5 pt-2 mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-[var(--grid-hairline)]">
-                        <span className="font-mono text-xs font-bold text-[var(--accent)] tabular-nums">
-                          {a.currentBidLabel}
-                        </span>
-                        <div className="inline-flex items-center gap-2.5">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSpotlightItemId(a.id);
-                              void copyShareLink({
-                                tab: 'auction',
-                                item: a.id,
-                                key: copyKey,
-                              });
-                            }}
-                            className={`btn-arch !py-1 !px-2 !text-[10px] font-mono tabular-nums whitespace-nowrap ${
-                              copiedLinkKey === copyKey ? 'active' : ''
-                            }`}
-                          >
-                            {copiedLinkKey === copyKey
-                              ? '[ COPIED ]'
-                              : '[ COPY LINK ]'}
-                          </button>
-                          {safeIgHref ? (
-                            <a
-                              href={safeIgHref}
-                              target={isExternalIg ? '_blank' : undefined}
-                              rel={
-                                isExternalIg ? 'noopener noreferrer' : undefined
-                              }
-                              className="typo-action typo-action-accent !py-0"
+                      {isLotDetailsOpen && (
+                        <div
+                          className="px-4 pb-2"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <div className="tucked-recess anim-in flex flex-col gap-1.5 text-xs">
+                            <div className="font-mono text-[11px] text-[var(--ink-mono)]">
+                              Pickup: {a.pickupArea} · Creator: @
+                              {a.ownerUsername.replace(/^@/, '')}
+                            </div>
+                            <p className="m-0 text-[var(--ink-2)] leading-relaxed">
+                              Bid directly in Instagram comments — 0% platform cut.
+                              Lot closes automatically when the artist comments SOLD.
+                            </p>
+                            {a.tags.length > 0 && (
+                              <div className="font-mono text-[11px] text-[var(--ink-mono)]">
+                                {a.tags.map((t) => `#${t}`).join(' · ')}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="adaptive-row-wrap px-4 pb-3.5 pt-2 mt-auto border-t border-[var(--grid-hairline)]">
+                        <div className="adaptive-row gap-2">
+                          <span className="font-mono text-xs font-bold text-[var(--accent)] tabular-nums">
+                            {a.currentBidLabel}
+                          </span>
+                          <div className="inline-flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              aria-expanded={isLotDetailsOpen}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setExpandedAuctionIds((prev) => ({
+                                  ...prev,
+                                  [a.id]: !prev[a.id],
+                                }));
+                              }}
+                              className={`typo-action !py-0.5 text-[11px] ${
+                                isLotDetailsOpen ? 'active' : ''
+                              }`}
                             >
-                              <span>{a.sold ? 'View Post' : 'Bid on IG'}</span>
-                              <ArrowUpRight className="w-3.5 h-3.5" />
-                            </a>
-                          ) : (
-                            <span className="typo-action !py-0 opacity-50 cursor-not-allowed select-none">
-                              Link Unavailable
-                            </span>
-                          )}
+                              <span>
+                                {isLotDetailsOpen ? 'Hide details' : 'Lot details'}
+                              </span>
+                              <ChevronDown
+                                className={`w-3.5 h-3.5 tucked-chevron ${
+                                  isLotDetailsOpen ? 'is-open' : ''
+                                }`}
+                              />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSpotlightItemId(a.id);
+                                void copyShareLink({
+                                  tab: 'auction',
+                                  item: a.id,
+                                  key: copyKey,
+                                });
+                              }}
+                              className={`btn-arch hit-target-compact !py-1 !px-2.5 !text-[11px] font-mono tabular-nums whitespace-nowrap ${
+                                copiedLinkKey === copyKey ? 'active' : ''
+                              }`}
+                            >
+                              {copiedLinkKey === copyKey ? 'Copied' : 'Copy link'}
+                            </button>
+                            {safeIgHref ? (
+                              <a
+                                href={safeIgHref}
+                                target={isExternalIg ? '_blank' : undefined}
+                                rel={
+                                  isExternalIg ? 'noopener noreferrer' : undefined
+                                }
+                                className="typo-action typo-action-accent !py-0"
+                              >
+                                <span>{a.sold ? 'View post' : 'Bid on IG'}</span>
+                                <ArrowUpRight className="w-3.5 h-3.5" />
+                              </a>
+                            ) : (
+                              <span className="typo-action !py-0 opacity-50 cursor-not-allowed select-none">
+                                Link unavailable
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
                     </article>
@@ -2057,52 +2123,36 @@ export default function ResponsiveArchiveShell({
         </main>
       </div>
 
-      {/* ==================== CONCISE FROSTED MOBILE BOTTOM NAVIGATION BAR ==================== */}
+      {/* Non-interactive soft scroll-edge feather above mobile floating bottom capsule */}
+      <div className="scroll-edge-bottom" aria-hidden="true" />
+
+      {/* ==================== CONCISE FLOATING LIQUID-GLASS MOBILE CAPSULE BAR ==================== */}
       {mobileMoreOpen && (
-        <div className="mobile-more-sheet" aria-label="More Sections">
+        <div
+          className="mobile-more-sheet liquid-glass"
+          aria-label="More Sections"
+        >
           <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              className={`btn-arch min-h-[44px] justify-between ${
-                activeTab === 'photos' ? 'active' : ''
-              }`}
-              onClick={() => switchSection('photos')}
-            >
-              <span>03 · Photos</span>
-              <span className="tabular-nums opacity-75">{photos.length}</span>
-            </button>
-            <button
-              type="button"
-              className={`btn-arch min-h-[44px] justify-between ${
-                activeTab === 'artists' ? 'active' : ''
-              }`}
-              onClick={() => switchSection('artists')}
-            >
-              <span>04 · Artists</span>
-              <span className="tabular-nums opacity-75">{artists.length}</span>
-            </button>
-            <button
-              type="button"
-              className={`btn-arch min-h-[44px] justify-between ${
-                activeTab === 'remembered' ? 'active' : ''
-              }`}
-              onClick={() => switchSection('remembered')}
-            >
-              <span>07 · Remembered</span>
-              <span className="tabular-nums opacity-75">
-                {rememberedPlaces.length}
-              </span>
-            </button>
-            <button
-              type="button"
-              className={`btn-arch min-h-[44px] justify-between ${
-                activeTab === 'auction' ? 'active' : ''
-              }`}
-              onClick={() => switchSection('auction')}
-            >
-              <span>08 · Auctions</span>
-              <span className="tabular-nums opacity-75">{auctions.length}</span>
-            </button>
+            {mobileMoreSections.map((sec) => {
+              const secNum = String(
+                visibleSections.findIndex((s) => s.id === sec.id) + 1
+              ).padStart(2, '0');
+              return (
+                <button
+                  key={sec.id}
+                  type="button"
+                  className={`btn-arch min-h-[44px] justify-between ${
+                    activeTab === sec.id ? 'active' : ''
+                  }`}
+                  onClick={() => switchSection(sec.id)}
+                >
+                  <span className="truncate">
+                    {secNum} · {sec.label}
+                  </span>
+                  <span className="tabular-nums opacity-75">{sec.count}</span>
+                </button>
+              );
+            })}
             <Link
               href="/admin"
               prefetch={false}
@@ -2125,7 +2175,10 @@ export default function ResponsiveArchiveShell({
         </div>
       )}
 
-      <nav className="mobile-bottom-nav" aria-label="Mobile Primary Navigation">
+      <nav
+        className="mobile-bottom-nav liquid-glass"
+        aria-label="Mobile Primary Navigation"
+      >
         <button
           type="button"
           className={`mob-nav-btn ${activeTab === 'videos' ? 'active' : ''}`}
@@ -2142,14 +2195,25 @@ export default function ResponsiveArchiveShell({
           <Music className="w-4 h-4" />
           <span>FLAC</span>
         </button>
-        <button
-          type="button"
-          className={`mob-nav-btn ${activeTab === 'calendar' ? 'active' : ''}`}
-          onClick={() => switchSection('calendar')}
-        >
-          <Calendar className="w-4 h-4" />
-          <span>Calendar</span>
-        </button>
+        {calendarEnabled ? (
+          <button
+            type="button"
+            className={`mob-nav-btn ${activeTab === 'calendar' ? 'active' : ''}`}
+            onClick={() => switchSection('calendar')}
+          >
+            <Calendar className="w-4 h-4" />
+            <span>Calendar</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            className={`mob-nav-btn ${activeTab === 'photos' ? 'active' : ''}`}
+            onClick={() => switchSection('photos')}
+          >
+            <Camera className="w-4 h-4" />
+            <span>Photos</span>
+          </button>
+        )}
         <button
           type="button"
           className={`mob-nav-btn ${activeTab === 'timeline' ? 'active' : ''}`}
@@ -2217,7 +2281,7 @@ export default function ResponsiveArchiveShell({
                   className={`dock-tab ${dockTab === 'chat' ? 'active' : ''}`}
                   onClick={() => setDockTab('chat')}
                 >
-                  Live Chat
+                  Live chat
                 </button>
                 <button
                   type="button"
@@ -2231,7 +2295,7 @@ export default function ResponsiveArchiveShell({
                   className={`dock-tab ${dockTab === 'msg' ? 'active' : ''}`}
                   onClick={() => setDockTab('msg')}
                 >
-                  Message Us
+                  Message us
                 </button>
               </div>
 
@@ -2244,7 +2308,7 @@ export default function ResponsiveArchiveShell({
                           <strong className="font-mono text-[var(--accent)]">
                             {m.who}
                           </strong>{' '}
-                          <span className="text-[10px] text-[var(--mute)] tabular-nums">
+                          <span className="text-[11px] text-[var(--mute)] tabular-nums">
                             {m.time}
                           </span>
                           : {m.msg}
@@ -2317,12 +2381,14 @@ export default function ResponsiveArchiveShell({
                           { label: 'Book show', q: 'Book a show?' },
                           { label: 'FLAC', q: 'Submit FLAC audio?' },
                           { label: 'Poe Mill', q: 'Poe Mill etiquette?' },
-                          { label: 'Auctions', q: 'IG Auction rules?' },
+                          ...(auctionsEnabled
+                            ? [{ label: 'Auctions', q: 'IG Auction rules?' }]
+                            : []),
                         ].map((chip) => (
                           <button
                             key={chip.label}
                             type="button"
-                            className="typo-action !py-0.5 !text-[10.5px]"
+                            className="typo-action !py-0.5 !text-[11px]"
                             onClick={() => handleAskQa(chip.q)}
                           >
                             #{chip.label}
@@ -2338,7 +2404,7 @@ export default function ResponsiveArchiveShell({
                       >
                         <div className="field-group flex-1">
                           <label htmlFor="scene-qa-input" className="field-label">
-                            Ask Scene Question
+                            Ask a scene question
                           </label>
                           <input
                             id="scene-qa-input"
@@ -2369,23 +2435,25 @@ export default function ResponsiveArchiveShell({
                     <div className="flex items-center justify-between gap-2 pb-1 border-b border-[var(--glass-border)]">
                       <a
                         href={`mailto:${siteSettings.archiveSubmissionEmail}`}
-                        className="typo-action typo-action-accent !text-[10.5px]"
+                        className="typo-action typo-action-accent !text-[11px]"
                       >
-                        <span>Email Archive</span>
+                        <span>Email archive</span>
                         <ArrowUpRight className="w-3 h-3" />
                       </a>
-                      <a
-                        href={`mailto:${siteSettings.auctionSubmissionEmail}`}
-                        className="typo-action typo-action-accent !text-[10.5px]"
-                      >
-                        <span>Email Barter Market</span>
-                        <ArrowUpRight className="w-3 h-3" />
-                      </a>
+                      {auctionsEnabled && (
+                        <a
+                          href={`mailto:${siteSettings.auctionSubmissionEmail}`}
+                          className="typo-action typo-action-accent !text-[11px]"
+                        >
+                          <span>Email Barter Market</span>
+                          <ArrowUpRight className="w-3 h-3" />
+                        </a>
+                      )}
                     </div>
                     <div className="grid grid-cols-12 gap-1.5">
                       <div className="field-group col-span-5">
                         <label htmlFor="scene-msg-name" className="field-label">
-                          Name / Handle
+                          Name / handle
                         </label>
                         <input
                           id="scene-msg-name"
@@ -2399,7 +2467,7 @@ export default function ResponsiveArchiveShell({
                       </div>
                       <div className="field-group col-span-7">
                         <label htmlFor="scene-msg-email" className="field-label">
-                          Email Address
+                          Email address
                         </label>
                         <input
                           id="scene-msg-email"
@@ -2414,7 +2482,7 @@ export default function ResponsiveArchiveShell({
                     </div>
                     <div className="field-group">
                       <label htmlFor="scene-msg-interests" className="field-label">
-                        Message &amp; Scene Interests
+                        Message &amp; scene interests
                       </label>
                       <textarea
                         id="scene-msg-interests"
@@ -2436,7 +2504,7 @@ export default function ResponsiveArchiveShell({
                       type="submit"
                       className="btn-arch btn-cta-bright w-full"
                     >
-                      Send Message
+                      Send message
                     </button>
                   </form>
                 )}
@@ -2447,7 +2515,11 @@ export default function ResponsiveArchiveShell({
       </section>
 
       {toastMsg && (
-        <div className="toast-banner" role="status" aria-live="polite">
+        <div
+          className="toast-banner liquid-glass"
+          role="status"
+          aria-live="polite"
+        >
           {toastMsg}
         </div>
       )}
